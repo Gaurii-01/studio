@@ -7,6 +7,8 @@ export default function LandingPage() {
     <div className="flex flex-col min-h-screen bg-background w-full">
       <header className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Logo />
+        <div className="flex items-center gap-2">
+        </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center">
