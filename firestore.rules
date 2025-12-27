@@ -1,39 +1,206 @@
+/**
+ * Core Philosophy:
+ * This ruleset enforces a security model based on user ownership for creative
+ * content (Quizzes) and shared access for collaborative activities (Sessions).
+ * It prioritizes strong authorization while allowing flexibility in data shapes
+ * for rapid application development.
+ *
+ * Data Structure:
+ * The data is organized into top-level collections for major entities: `users`,
+ * `quizzes`, `sessions`, and `analytics`. Quizzes contain a nested `questions`
+ * subcollection. This structure promotes clear separation of concerns.
+ *
+ * Key Security Decisions:
+ * - User Profiles (/users): Are strictly private. Only the owner can read or
+ *   write their own data. Listing users is disabled to protect privacy.
+ * - Quizzes (/quizzes): Are public to read, allowing any user to view and
+ *   take a quiz. However, only the original author can create, update, or
+ *   delete their own quizzes.
+ * - Sessions (/sessions): Are collaborative spaces. Access is granted to users
+ *   listed in the `participantIds` array. The author of the parent quiz is
+ *   treated as the session owner, with permission to create and delete it.
+ * - Ambiguous Paths (/pdfChunks): Paths without clear ownership or access
+ *   patterns in the data model are locked down by default, denying all access.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on denormalized data for efficient and secure authorization.
+ * For example, the `sessions` documents contain a `participantIds` array. This
+ * avoids slow and costly lookups, allowing rules to grant access based on data
+ * within the document being requested. For optimal performance, it is recommended
+ * to also denormalize the `authorId` from a Quiz onto its associated Session and
+ * Analytics documents.
+ *
+ * Structural Segregation:
+ * The use of separate top-level collections for different data types with
+ * distinct access patterns (e.g., private `users` vs. public-read `quizzes`)
+ * is a deliberate choice. This segregation simplifies rules and makes queries
+ * more secure and performant, as clients can only list documents within a
+ * single, consistently-secured collection.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper functions
+
+    // --------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * Use this for path-based ownership checks.
+     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Rules for user profiles
+    /**
+     * Checks for ownership on an existing document.
+     * CRITICAL: Prevents updates/deletes on non-existent documents.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Checks if the user is the author of a quiz document.
+     * Reads the `authorId` from the quiz data.
+     */
+    function isQuizAuthor(quizData) {
+      return isSignedIn() && request.auth.uid == quizData.authorId;
+    }
+
+    /**
+     * Checks if the user is a participant in a session.
+     * Reads the `participantIds` from the session data.
+     */
+    function isSessionParticipant(sessionData) {
+      return isSignedIn() && request.auth.uid in sessionData.participantIds;
+    }
+
+    /**
+     * Checks if the user is the author of the quiz associated with this session.
+     * This requires a get() call to the parent quiz document.
+     */
+    function isSessionQuizAuthor(quizId) {
+      let quizData = get(/databases/$(database)/documents/quizzes/$(quizId)).data;
+      return isQuizAuthor(quizData);
+    }
+    
+    /**
+     * Checks if a user is the author of the quiz that a given session belongs to.
+     * This requires two get() calls and is expensive. Denormalizing the authorId
+     * onto the session document is the recommended long-term solution.
+     */
+    function isAnalyticsSessionAuthor(sessionId) {
+      let sessionData = get(/databases/$(database)/documents/sessions/$(sessionId)).data;
+      return isSessionQuizAuthor(sessionData.quizId);
+    }
+
+
+    // --------------------------------------------------------------------
+    // Collection Rules
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile data.
+     * @path /users/{userId}
+     * @allow A user (uid: 'user123') can read their own profile at /users/user123.
+     * @deny An anonymous user cannot create a profile. A user ('user123') cannot read another user's profile at /users/user456.
+     * @principle Restricts access to a user's own data tree.
+     */
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if false; // Disallow listing all users for privacy.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
     }
 
-    // Rules for quizzes
+    /**
+     * @description Stores quiz definitions, including questions as a subcollection.
+     * @path /quizzes/{quizId}
+     * @allow Any user, signed in or not, can read a quiz definition. The author (uid: 'author123') can (create) a new quiz with `authorId: 'author123'`.
+     * @deny A user who is not the author cannot (update) or (delete) the quiz.
+     * @principle Enforces public read access with strict document ownership for writes.
+     */
     match /quizzes/{quizId} {
-      // Teachers can create quizzes
-      allow create: if isSignedIn() && request.auth.token.role == 'teacher' && request.resource.data.creatorId == request.auth.uid;
-      // Only the creator can read, update, or delete their own quiz
-      allow read, update, delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
-      // Students can read quizzes (to play them)
-      allow read: if isSignedIn() && request.auth.token.role == 'student';
+      allow get, list: if true; // Quizzes are public to read.
+      allow create: if isSignedIn() && isQuizAuthor(request.resource.data);
+      allow update: if isSignedIn() && isQuizAuthor(resource.data) && resource != null && request.resource.data.authorId == resource.data.authorId;
+      allow delete: if isSignedIn() && isQuizAuthor(resource.data) && resource != null;
+
+      /**
+       * @description Stores the questions for a specific quiz.
+       * @path /quizzes/{quizId}/questions/{questionId}
+       * @allow Any user can read the questions of a public quiz.
+       * @deny A user who is not the author of the parent quiz cannot (create) a new question.
+       * @principle Inherits permissions from the parent document.
+       */
+      match /questions/{questionId} {
+        allow get, list: if true; // Questions are public to read, same as the quiz.
+        allow create: if isSessionQuizAuthor(quizId) && request.resource.data.quizId == quizId;
+        allow update: if isSessionQuizAuthor(quizId) && resource != null && request.resource.data.quizId == resource.data.quizId;
+        allow delete: if isSessionQuizAuthor(quizId) && resource != null;
+      }
     }
 
-    // Rules for sessions
+    /**
+     * @description Manages real-time quiz sessions.
+     * @path /sessions/{sessionId}
+     * @allow A user who is in the `participantIds` array can (get) the session. The author of the parent quiz can (create) or (delete) the session.
+     * @deny A user cannot (list) all active sessions on the platform. A user not in `participantIds` cannot read the session.
+     * @principle Implements shared access for a closed group of collaborators (participants).
+     */
     match /sessions/{sessionId} {
-        // Teachers can create sessions
-        allow create: if isSignedIn() && request.auth.token.role == 'teacher';
-        // Any signed-in user can read a session to participate
-        allow read: if isSignedIn();
-        // Only the host can update or delete a session
-        allow update, delete: if isSignedIn() && resource.data.hostId == request.auth.uid;
+      allow get: if isSessionParticipant(resource.data) || isSessionQuizAuthor(resource.data.quizId);
+      allow list: if false; // Do not allow browsing all active sessions.
+      allow create: if isSignedIn() && isSessionQuizAuthor(request.resource.data.quizId);
+      allow update: if isSignedIn() && resource != null && (isSessionParticipant(resource.data) || isSessionQuizAuthor(resource.data.quizId));
+      allow delete: if isSignedIn() && resource != null && isSessionQuizAuthor(resource.data.quizId);
     }
+
+    /**
+     * @description Stores analytics results for a completed quiz session.
+     * @path /analytics/{sessionId}
+     * @allow The author of the quiz associated with this session can read or write the analytics.
+     * @deny A student participant cannot read the aggregated analytics for the session.
+     * @principle Enforces derived ownership by looking up the session's quiz author. This is slow; denormalizing authorId is recommended.
+     */
+    match /analytics/{sessionId} {
+      allow get: if isSignedIn() && isAnalyticsSessionAuthor(sessionId);
+      allow list: if false; // Analytics should not be listable.
+      allow create: if isSignedIn() && isAnalyticsSessionAuthor(sessionId);
+      allow update: if isSignedIn() && resource != null && isAnalyticsSessionAuthor(sessionId);
+      allow delete: if isSignedIn() && resource != null && isAnalyticsSessionAuthor(sessionId);
+    }
+    
+    /**
+     * @description Placeholder for PDF chunk storage for AI processing.
+     * @path /pdfChunks/{pdfId}
+     * @allow No operations are permitted.
+     * @deny All reads and writes are denied by default.
+     * @principle Denies all access to paths with ambiguous ownership until a clear security model is defined.
+     */
+    match /pdfChunks/{pdfId} {
+        // This is a parent match for the nested collection.
+        // No direct reads/writes are allowed on the parent document.
+        allow read, write: if false;
+        
+        match /chunks/{chunkId} {
+            allow get: if false;
+            allow list: if false;
+            allow create: if false;
+            allow update: if false;
+            allow delete: if false;
+        }
+    }
+
   }
 }

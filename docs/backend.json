@@ -1,88 +1,331 @@
 {
-    "entities": {
-        "User": {
-            "title": "User",
-            "description": "Represents a user of the application.",
-            "type": "object",
-            "properties": {
-                "id": { "type": "string", "description": "The user's unique ID." },
-                "name": { "type": "string", "description": "The user's display name." },
-                "email": { "type": "string", "format": "email", "description": "The user's email address." },
-                "photoURL": { "type": "string", "format": "uri", "description": "URL of the user's profile picture." },
-                "role": { "type": "string", "enum": ["teacher", "student"], "description": "The user's role." },
-                "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of user creation." }
-            },
-            "required": ["id", "name", "email", "role"]
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user within the PeerQuiz AI platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
         },
-        "Quiz": {
-            "title": "Quiz",
-            "description": "A quiz created by a teacher.",
-            "type": "object",
-            "properties": {
-                "id": { "type": "string" },
-                "title": { "type": "string" },
-                "questions": { "type": "array", "items": { "$ref": "#/entities/Question" } },
-                "creatorId": { "type": "string" },
-                "createdAt": { "type": "string", "format": "date-time" },
-                "timePerQuestion": { "type": "number" }
-            },
-            "required": ["id", "title", "questions", "creatorId", "createdAt", "timePerQuestion"]
+        "name": {
+          "type": "string",
+          "description": "The user's display name."
         },
-        "Question": {
-            "title": "Question",
-            "description": "A single question within a quiz.",
-            "type": "object",
-            "properties": {
-                "id": { "type": "string" },
-                "question": { "type": "string" },
-                "options": { "type": "array", "items": { "type": "string" } },
-                "correctAnswer": { "type": "string" },
-                "points": { "type": "number" }
-            },
-            "required": ["id", "question", "options", "correctAnswer", "points"]
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
         },
-        "Session": {
-            "title": "Session",
-            "description": "A live quiz session.",
-            "type": "object",
-            "properties": {
-                "id": { "type": "string" },
-                "pin": { "type": "string" },
-                "quizId": { "type": "string" },
-                "status": { "type": "string", "enum": ["waiting", "active", "finished"] },
-                "currentQuestion": { "type": "number" },
-                "participants": { "type": "array", "items": { "$ref": "#/entities/SessionParticipant" } },
-                "hostId": { "type": "string" }
-            },
-            "required": ["id", "pin", "quizId", "status", "hostId"]
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile photo.",
+          "format": "uri"
         },
-        "SessionParticipant": {
-            "title": "SessionParticipant",
-            "description": "A participant in a quiz session.",
-            "type": "object",
-            "properties": {
-                "id": { "type": "string" },
-                "name": { "type": "string" },
-                "photoURL": { "type": "string", "format": "uri" }
-            },
-            "required": ["id", "name"]
+        "role": {
+          "type": "string",
+          "description": "The user's role within the platform (e.g., 'teacher' or 'student').",
+          "format": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
         }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role",
+        "createdAt"
+      ]
     },
-    "auth": {
-        "providers": ["google.com"]
-    },
-    "firestore": {
-        "/users/{userId}": {
-            "schema": { "$ref": "#/entities/User" },
-            "description": "Stores user profile information."
+    "Quiz": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz",
+      "type": "object",
+      "description": "Represents a quiz created within the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the quiz."
         },
-        "/quizzes/{quizId}": {
-            "schema": { "$ref": "#/entities/Quiz" },
-            "description": "Stores all quizzes created."
+        "authorId": {
+          "type": "string",
+          "description": "Reference to the User who created the quiz. (Relationship: User 1:N Quiz)"
         },
-        "/sessions/{sessionId}": {
-            "schema": { "$ref": "#/entities/Session" },
-            "description": "Stores live quiz session data."
+        "title": {
+          "type": "string",
+          "description": "The title of the quiz."
+        },
+        "topic": {
+          "type": "string",
+          "description": "The topic of the quiz."
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "The difficulty level of the quiz."
+        },
+        "questionIds": {
+          "type": "array",
+          "description": "References to the Questions. (Relationship: Quiz 1:N Question)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the quiz was created.",
+          "format": "date-time"
         }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "title",
+        "topic",
+        "difficulty",
+        "questionIds",
+        "createdAt"
+      ]
+    },
+    "Question": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Question",
+      "type": "object",
+      "description": "Represents a question within a quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the question."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to the Quiz that the question belongs to. (Relationship: Quiz 1:N Question)"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text of the question."
+        },
+        "options": {
+          "type": "array",
+          "description": "Array of possible answer options for the question.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "correctAnswer": {
+          "type": "string",
+          "description": "The correct answer for the question."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of question (e.g., multiple choice, true/false)."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "text",
+        "options",
+        "correctAnswer",
+        "type"
+      ]
+    },
+    "Session": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Session",
+      "type": "object",
+      "description": "Represents a quiz session or game instance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the session."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to the Quiz being played in this session. (Relationship: Quiz 1:N Session)"
+        },
+        "pin": {
+          "type": "string",
+          "description": "Unique PIN code for students to join the session."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the session (e.g., 'waiting', 'inProgress', 'completed')."
+        },
+        "currentQuestionId": {
+          "type": "string",
+          "description": "Reference to the currently active Question. (Relationship: Session 1:1 Question)"
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "References to the Users participating in the session. (Relationship: Session 1:N User)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "pin",
+        "status",
+        "participantIds"
+      ]
+    },
+    "Analytics": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Analytics",
+      "type": "object",
+      "description": "Stores analytics data for a quiz session.",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Reference to the Session these analytics relate to. (Relationship: Session 1:1 Analytics)"
+        },
+        "averageScore": {
+          "type": "number",
+          "description": "The average score achieved by participants in the session."
+        },
+        "highestScore": {
+          "type": "number",
+          "description": "The highest score achieved in the session."
+        },
+        "lowestScore": {
+          "type": "number",
+          "description": "The lowest score achieved in the session."
+        },
+        "questionPerformance": {
+          "type": "array",
+          "description": "An array of objects, each representing performance data for a specific question.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "sessionId"
+      ]
     }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}",
+        "definition": {
+          "entityName": "Quiz",
+          "schema": {
+            "$ref": "#/backend/entities/Quiz"
+          },
+          "description": "Stores quiz definitions.  The 'authorId' field establishes the relationship with the User who created the quiz.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier of the quiz."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "definition": {
+          "entityName": "Question",
+          "schema": {
+            "$ref": "#/backend/entities/Question"
+          },
+          "description": "Stores questions for a specific quiz. The 'quizId' field establishes the relationship with the parent Quiz.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier of the quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier of the question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sessions/{sessionId}",
+        "definition": {
+          "entityName": "Session",
+          "schema": {
+            "$ref": "#/backend/entities/Session"
+          },
+          "description": "Stores quiz session data, including the PIN, status, current question, and participant IDs.  Includes denormalized 'participantIds' array for authorization independence. Teachers are considered members implicitly with the role 'host'.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique identifier of the session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/analytics/{sessionId}",
+        "definition": {
+          "entityName": "Analytics",
+          "schema": {
+            "$ref": "#/backend/entities/Analytics"
+          },
+          "description": "Stores analytics data for a quiz session. The sessionId is derived from this document ID.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique identifier of the session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/pdfChunks/{pdfId}/chunks/{chunkId}",
+        "definition": {
+          "entityName": "chunk",
+          "schema": {
+            "$ref": "#/backend/entities/Analytics"
+          },
+          "description": "Stores PDF chunks for AI quiz generation.",
+          "params": [
+            {
+              "name": "pdfId",
+              "description": "The unique identifier of the PDF."
+            },
+            {
+              "name": "chunkId",
+              "description": "The unique identifier of the chunk."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support the real-time quiz platform 'QuizLive AI' with a focus on authorization independence, scalability, and debuggability. User data, quizzes, sessions, and analytics are stored in separate collections, ensuring a clear separation of concerns. Hierarchical path structures are employed to establish ownership and relationships between entities.  Authorization Independence is achieved through denormalization: critical authorization data (like members/roles in sessions) are copied into child documents to avoid costly and insecure `get()` calls in security rules. This allows atomic operations and simplifies security rule logic. QAPs are supported through structural segregation: Collections are designed to have homogeneous security needs, enabling efficient list operations. Membership Maps are used for collaborative data access, standardizing the authorization model. For example, the `/sessions/{sessionId}` collection could include a `members` map containing the roles of each user participating in the session.  The structure explicitly models state using a `status` field, aiding in debugging and making application logic more predictable. Semantic naming conventions and descriptive wildcards further enhance clarity."
+  }
 }
