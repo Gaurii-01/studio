@@ -1,84 +1,79 @@
 'use server';
 
 /**
- * PeerQuiz AI - STRICT topic-based quiz generator
+ * @fileOverview AI-powered quiz generator flow.
+ *
+ * - generateQuizWithAI - A function that generates a quiz based on the provided topic, difficulty, and number of questions.
+ * - GenerateQuizWithAIInput - The input type for the generateQuizWithAI function.
+ * - GenerateQuizWithAIOutput - The return type for the generateQuizWithAI function.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
-
-/* ---------- INPUT ---------- */
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
 
 const GenerateQuizWithAIInputSchema = z.object({
-  topic: z.string().min(3, 'Topic is required'),
-  difficulty: z.enum(['easy', 'medium', 'hard']),
-  numberOfQuestions: z.number().int().min(1).max(15),
+  topic: z.string().describe('The topic of the quiz.'),
+  difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level of the quiz.'),
+  numberOfQuestions: z.number().int().positive().describe('The number of questions to generate.'),
 });
-
-export type GenerateQuizWithAIInput = z.infer<
-  typeof GenerateQuizWithAIInputSchema
->;
-
-/* ---------- OUTPUT ---------- */
+export type GenerateQuizWithAIInput = z.infer<typeof GenerateQuizWithAIInputSchema>;
 
 const GenerateQuizWithAIOutputSchema = z.object({
   quiz: z.object({
-    title: z.string(),
+    title: z.string().describe('The title of the quiz.'),
     questions: z.array(
       z.object({
-        question: z.string(),
-        options: z.array(z.string()).min(4),
-        correctAnswer: z.string(),
+        question: z.string().describe('The text of the question.'),
+        options: z.array(z.string()).describe('The possible answers to the question.'),
+        correctAnswer: z.string().describe('The correct answer to the question.'),
       })
-    ),
-  }),
+    ).describe('The questions in the quiz.'),
+  }).describe('The generated quiz.'),
 });
+export type GenerateQuizWithAIOutput = z.infer<typeof GenerateQuizWithAIOutputSchema>;
 
-export type GenerateQuizWithAIOutput = z.infer<
-  typeof GenerateQuizWithAIOutputSchema
->;
-
-/* ---------- PROMPT ---------- */
+export async function generateQuizWithAI(input: GenerateQuizWithAIInput): Promise<GenerateQuizWithAIOutput> {
+  return generateQuizWithAIFlow(input);
+}
 
 const generateQuizPrompt = ai.definePrompt({
   name: 'generateQuizPrompt',
-  input: { schema: GenerateQuizWithAIInputSchema },
-  output: { schema: GenerateQuizWithAIOutputSchema },
+  input: {schema: GenerateQuizWithAIInputSchema},
+  output: {schema: GenerateQuizWithAIOutputSchema},
+  prompt: `You are an expert teacher creating a quiz. Your task is to generate a quiz on the topic of {{{topic}}}. The quiz should be of {{{difficulty}}} difficulty and contain {{{numberOfQuestions}}} questions.
 
-  prompt: `
-SYSTEM RULE (MANDATORY):
-You MUST generate questions ONLY from the given topic.
-If the topic is "{{topic}}", then EVERY question MUST be about "{{topic}}".
-Do NOT include any unrelated subject.
+Use your knowledge and reasoning to create relevant questions. Each question must have 4 possible answers, and exactly one of them must be correct. Ensure the options are plausible and the correct answer is accurate.
 
-QUIZ CONFIG:
-Topic = "{{topic}}"
-Difficulty = "{{difficulty}}"
-Number of questions = {{numberOfQuestions}}
+Return the quiz in a valid JSON format.
 
-VALIDATION RULE:
-If a question does NOT relate to "{{topic}}", it is INVALID and must be replaced.
-
-FORMAT RULES:
-- Exactly 4 options per question
-- Exactly 1 correct answer
-- Use clear, topic-specific language
-
-Return ONLY valid JSON in this structure:
-
+Here's an example of the output format:
 {
   "quiz": {
-    "title": "Quiz on {{topic}}",
+    "title": "Quiz Title",
     "questions": [
       {
-        "question": "Topic-specific question",
-        "options": ["A", "B", "C", "D"],
-        "correctAnswer": "A"
+        "question": "Question 1",
+        "options": ["Option A", "Option B", "Option C", "Option D"],
+        "correctAnswer": "Option A"
       }
     ]
   }
 }
 
-NO markdown.
-NO explanations.
-NO extra
+Make sure that output can be parsed by Javascript's JSON.parse without error.
+
+Now, generate the quiz based on the provided topic:
+`,
+});
+
+const generateQuizWithAIFlow = ai.defineFlow(
+  {
+    name: 'generateQuizWithAIFlow',
+    inputSchema: GenerateQuizWithAIInputSchema,
+    outputSchema: GenerateQuizWithAIOutputSchema,
+  },
+  async input => {
+    const {output} = await generateQuizPrompt(input);
+    return output!;
+  }
+);
