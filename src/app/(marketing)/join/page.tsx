@@ -35,13 +35,13 @@ export default function JoinPage() {
             <form onSubmit={handleJoin} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="room-code">Room Code</Label>
-                <Input id="room-code" name="room-code" placeholder="e.g., 123456" className="text-center text-lg tracking-widest" maxLength={6} required />
+                <Input id="room-code" name="room-code" placeholder="e.g., 123456" className="text-center text-lg tracking-widest" maxLength={6} required suppressHydrationWarning />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="display-name">Display Name</Label>
-                <Input id="display-name" name="display-name" placeholder="Your Name" required />
+                <Input id="display-name" name="display-name" placeholder="Your Name" required suppressHydrationWarning />
               </div>
-              <Button type="submit" className="w-full bg-brand-accent hover:bg-brand-accent/90 text-accent-foreground text-lg py-6">
+              <Button type="submit" className="w-full bg-brand-accent hover:bg-brand-accent/90 text-accent-foreground text-lg py-6" suppressHydrationWarning>
                 Join Quiz
               </Button>
               <div className="text-center">
