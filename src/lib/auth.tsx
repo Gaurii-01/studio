@@ -3,14 +3,13 @@ import { createContext, useContext, useState, ReactNode, useEffect } from 'react
 import { useRouter } from 'next/navigation';
 import type { User } from '@/lib/types';
 import {
-  getAuth,
   onAuthStateChanged,
   signInWithPopup,
   GoogleAuthProvider,
   signOut,
   User as FirebaseUser
 } from 'firebase/auth';
-import { useFirebase } from '@/firebase';
+import { useAuth as useFirebaseAuth, useFirestore } from '@/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 interface AuthContextType {
@@ -27,7 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const { auth, firestore } = useFirebase();
+  const auth = useFirebaseAuth();
+  const firestore = useFirestore();
 
   const handleUser = async (firebaseUser: FirebaseUser | null, role?: 'teacher' | 'student') => {
     if (firebaseUser && firestore) {
@@ -37,12 +37,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userSnap.exists()) {
         const appUser = userSnap.data() as User;
         setUser(appUser);
-        if (appUser.role === 'teacher') {
-          router.push('/teacher/dashboard');
-        } else {
-          router.push('/join');
+        // Redirect only if not on a waiting/play page
+        if (!window.location.pathname.includes('/room/')) {
+          if (appUser.role === 'teacher') {
+            router.push('/teacher/dashboard');
+          } else {
+            router.push('/join');
+          }
         }
       } else if (role) {
+        // This is a new user whose role was selected at login
         const newUser: User = {
           id: firebaseUser.uid,
           name: firebaseUser.displayName || 'Anonymous',
@@ -54,15 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(newUser);
         router.push('/role-select');
       } else {
+          // This is a new user who signed in without a role pre-selected (e.g. from a different flow)
+          // Default to student and send to role selection
         const newUser: User = {
             id: firebaseUser.uid,
             name: firebaseUser.displayName || 'Anonymous',
             email: firebaseUser.email || 'no-email@example.com',
             photoURL: firebaseUser.photoURL || '🤔',
-            role: 'student', // default
+            role: 'student', 
           };
-          // This is a new user without a role specified at login, send to role selection
-          await setDoc(userRef, {...newUser, role: 'student'}, {merge: true});
+          await setDoc(userRef, newUser, {merge: true});
           setUser(newUser);
           router.push('/role-select');
       }
@@ -74,7 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     if (!auth) {
-      setLoading(false);
+      // Firebase might not be initialized yet, AuthProvider is waiting
+      // for FirebaseClientProvider to do its thing.
+      setLoading(true);
       return;
     };
 
@@ -87,7 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const login = async (role: 'teacher' | 'student') => {
-    if (!auth) return;
+    if (!auth) {
+        console.error("Authentication not initialized.");
+        setLoading(false);
+        return;
+    }
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
