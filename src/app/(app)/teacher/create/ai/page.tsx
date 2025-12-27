@@ -30,6 +30,10 @@ export default function GenerateWithAiPage() {
                 difficulty: difficulty as 'easy' | 'medium' | 'hard',
                 numberOfQuestions: numQuestions,
             });
+
+            // For now, let's store it in sessionStorage to pass to the edit page
+            sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
+
             console.log("AI Generated Quiz:", result);
             toast({
                 title: "Quiz Generated Successfully!",
@@ -99,7 +103,7 @@ export default function GenerateWithAiPage() {
                                 />
                             </div>
                         </div>
-                        <Button type="submit" className="w-full" disabled={isLoading}>
+                        <Button type="submit" className="w-full" disabled={isLoading || !topic}>
                             {isLoading ? (
                                 <>
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

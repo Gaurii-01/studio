@@ -1,15 +1,18 @@
 'use client'
 
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { BookUp, Trash2, PlusCircle } from "lucide-react";
+import { BookUp, Trash2, PlusCircle, Loader2 } from "lucide-react";
+import type { Quiz, Question } from '@/lib/types';
+
 
 // Mock data, in a real app this would be fetched from Firestore
-const mockQuiz = {
+const mockQuizData = {
     id: 'ai-generated-123',
     title: 'The Solar System',
     questions: [
@@ -21,8 +24,44 @@ const mockQuiz = {
 
 
 export default function EditQuizPage({ params }: { params: { quizId: string } }) {
+  const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
+  const [loading, setLoading] = useState(true);
   // In a real app, you'd fetch the quiz data using params.quizId
-  const quiz = mockQuiz;
+  
+  useEffect(() => {
+    const newQuizData = sessionStorage.getItem('newQuiz');
+    if (newQuizData) {
+        try {
+            const parsedQuiz = JSON.parse(newQuizData);
+            // Add temporary IDs to questions if they don't have them
+            const quizWithIds = {
+                ...parsedQuiz,
+                questions: parsedQuiz.questions.map((q: Question, i: number) => ({...q, id: q.id || `temp-${i}`}))
+            };
+            setQuiz(quizWithIds);
+            sessionStorage.removeItem('newQuiz'); // Clean up
+        } catch(e) {
+            console.error("Failed to parse quiz data from session storage", e);
+            setQuiz(mockQuizData); // fallback to mock
+        }
+    } else {
+        // Fallback to mock data if nothing is in session storage
+        setQuiz(mockQuizData);
+    }
+    setLoading(false);
+  }, []);
+
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+    )
+  }
+
+  if (!quiz) {
+      return <div>Quiz not found.</div>
+  }
 
   return (
     <div className="space-y-8">
