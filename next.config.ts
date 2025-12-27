@@ -31,9 +31,9 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    // This allows requests from the Firebase Studio development environment.
-    allowedDevOrigins: ["https://*.cloudworkstations.dev"],
   },
+  // This allows requests from the Firebase Studio development environment.
+  allowedDevOrigins: ["https://*.cloudworkstations.dev"],
 };
 
 export default nextConfig;
