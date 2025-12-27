@@ -53,9 +53,11 @@ export default function UploadPdfPage() {
             setProgress(100);
             setStatus('processing');
             const pdfDataUri = reader.result as string;
+            const pdfBase64 = pdfDataUri.split(',')[1];
+
 
             try {
-                const result = await importQuizFromPdf({ pdfDataUri });
+                const result = await importQuizFromPdf({ pdfBase64 });
                 
                 // Store in sessionStorage to pass to the edit page
                 sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
