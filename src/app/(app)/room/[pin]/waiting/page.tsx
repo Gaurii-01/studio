@@ -2,18 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Users, Loader2 } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 type Player = { id: string; name: string; avatar: string };
 
 const mockIncomingPlayers: Player[] = [
-    { id: '1', name: 'Alice', avatar: PlaceHolderImages.find(p => p.id === 'avatar1')?.imageUrl || '' },
-    { id: '2', name: 'Bob', avatar: PlaceHolderImages.find(p => p.id === 'avatar2')?.imageUrl || '' },
-    { id: '3', name: 'You', avatar: PlaceHolderImages.find(p => p.id === 'avatar3')?.imageUrl || '' },
-    { id: '4', name: 'Diana', avatar: PlaceHolderImages.find(p => p.id === 'avatar4')?.imageUrl || '' },
-    { id: '5', name: 'Eve', avatar: PlaceHolderImages.find(p => p.id === 'avatar5')?.imageUrl || '' },
+    { id: '1', name: 'Alice', avatar: '👩‍💻' },
+    { id: '2', name: 'Bob', avatar: '🧑‍🚀' },
+    { id: '3', name: 'You', avatar: '🤔' },
+    { id: '4', name: 'Diana', avatar: '🎨' },
+    { id: '5', name: 'Eve', avatar: '🎸' },
 ];
 
 export default function StudentWaitingLobby({ params }: { params: { pin: string } }) {
@@ -64,9 +63,12 @@ export default function StudentWaitingLobby({ params }: { params: { pin: string 
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                             {players.map(player => (
                                 <div key={player.id} className="flex flex-col items-center gap-2 animate-in fade-in zoom-in">
-                                    <Avatar>
-                                        <AvatarImage src={player.avatar} alt={player.name} data-ai-hint="person portrait" />
-                                        <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                                    <Avatar className="text-2xl">
+                                        {player.avatar.startsWith('http') ? (
+                                            <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                                        ) : (
+                                            <span>{player.avatar}</span>
+                                        )}
                                     </Avatar>
                                     <span className="text-sm font-medium truncate">{player.name}</span>
                                 </div>

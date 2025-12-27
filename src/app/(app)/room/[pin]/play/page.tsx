@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { CheckCircle, XCircle } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const mockQuiz = {
   title: 'The Solar System',
@@ -16,9 +15,9 @@ const mockQuiz = {
 };
 
 const mockLeaderboard = [
-    { name: 'Alice', score: 100, avatar: PlaceHolderImages.find(p => p.id === 'avatar1')?.imageUrl },
-    { name: 'You', score: 0, avatar: PlaceHolderImages.find(p => p.id === 'avatar3')?.imageUrl },
-    { name: 'Bob', score: 0, avatar: PlaceHolderImages.find(p => p.id === 'avatar2')?.imageUrl },
+    { name: 'Alice', score: 100, avatar: '👩‍💻' },
+    { name: 'You', score: 0, avatar: '🤔' },
+    { name: 'Bob', score: 0, avatar: '🧑‍🚀' },
 ];
 
 const TIME_PER_QUESTION = 15; // seconds

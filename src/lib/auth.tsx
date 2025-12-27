@@ -2,7 +2,6 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from '@/lib/types';
-import { PlaceHolderImages } from './placeholder-images';
 
 // This is a mock authentication context. In a real application,
 // this would be replaced with Firebase Authentication.
@@ -12,14 +11,14 @@ const mockUsers: { [key: string]: User } = {
     id: '1', 
     name: 'Ada Lovelace', 
     email: 'ada@example.com', 
-    photoURL: PlaceHolderImages.find(img => img.id === 'avatar1')?.imageUrl || '', 
+    photoURL: '👩‍🏫', 
     role: 'teacher' 
   },
   student: { 
     id: '2', 
     name: 'Charles Babbage', 
     email: 'charles@example.com', 
-    photoURL: PlaceHolderImages.find(img => img.id === 'avatar2')?.imageUrl || '', 
+    photoURL: '🧑‍🎓', 
     role: 'student' 
   },
 };
@@ -72,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             id: 'temp-id',
             name: 'New User',
             email: 'new@user.com',
-            photoURL: PlaceHolderImages.find(p => p.id === 'avatar3')?.imageUrl || ''
+            photoURL: '🤔'
           };
           const newUser = { ...pendingUser, role };
           sessionStorage.setItem('user', JSON.stringify(newUser));
