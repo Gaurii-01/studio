@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -10,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { importQuizFromPdf } from '@/ai/flows/import-quiz-from-pdf';
 
 type UploadStatus = 'idle' | 'uploading' | 'processing' | 'success' | 'error';
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export default function UploadPdfPage() {
     const [file, setFile] = useState<File | null>(null);
@@ -25,6 +27,14 @@ export default function UploadPdfPage() {
                     variant: 'destructive',
                     title: 'Invalid File Type',
                     description: 'Please upload a valid PDF file.',
+                });
+                return;
+            }
+             if (files[0].size > MAX_FILE_SIZE) {
+                toast({
+                    variant: 'destructive',
+                    title: 'File Too Large',
+                    description: 'Please upload a PDF file smaller than 10MB.',
                 });
                 return;
             }
