@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -21,8 +22,15 @@ const mockIncomingPlayers: Player[] = [
 export default function TeacherLobby({ params }: { params: { quizId: string } }) {
     const [players, setPlayers] = useState<Player[]>([]);
     const [starting, setStarting] = useState(false);
-    const roomCode = '123456'; // This would be fetched from the session document
+    const [roomCode, setRoomCode] = useState('');
     const { toast } = useToast();
+
+    // Generate a random 6-digit room code when the component mounts.
+    // In a real app, this would be generated server-side and stored in a Firestore session document.
+    useEffect(() => {
+        const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
+        setRoomCode(generateCode());
+    }, []);
 
     // REAL-TIME SIMULATION
     // This useEffect simulates students joining the lobby in real-time.
@@ -43,6 +51,7 @@ export default function TeacherLobby({ params }: { params: { quizId: string } })
     }, []);
 
     const handleCopyCode = () => {
+        if (!roomCode) return;
         navigator.clipboard.writeText(roomCode);
         toast({ title: "Room code copied to clipboard!" });
     };
@@ -50,9 +59,10 @@ export default function TeacherLobby({ params }: { params: { quizId: string } })
     const handleStartQuiz = () => {
         setStarting(true);
         // In a real app, update session status to 'active'
+        // This would trigger a listener on the student's side to navigate them to the play screen.
         setTimeout(() => {
             toast({ title: "Quiz started!", description: "Good luck to all participants." });
-            // Redirect or update UI to show quiz in progress
+            window.location.href = `/room/${roomCode}/play`;
             setStarting(false);
         }, 2000);
     }
@@ -61,13 +71,13 @@ export default function TeacherLobby({ params }: { params: { quizId: string } })
         <div className="max-w-4xl mx-auto space-y-8">
             <Card className="text-center">
                 <CardHeader>
-                    <CardDescription>Room Code</CardDescription>
+                    <CardDescription>Share this room code with your students</CardDescription>
                     <CardTitle className="text-6xl font-bold tracking-widest bg-gradient-to-r from-primary to-brand-secondary text-transparent bg-clip-text">
-                        {roomCode}
+                        {roomCode || <Loader2 className="h-12 w-12 mx-auto animate-spin" />}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <Button onClick={handleCopyCode}>
+                    <Button onClick={handleCopyCode} disabled={!roomCode}>
                         <Copy className="mr-2 h-4 w-4" />
                         Copy Code
                     </Button>
@@ -110,7 +120,7 @@ export default function TeacherLobby({ params }: { params: { quizId: string } })
                 <CardFooter className="justify-center">
                      <Button 
                         size="lg" 
-                        disabled={players.length === 0 || starting} 
+                        disabled={players.length === 0 || starting || !roomCode} 
                         className="bg-green-500 hover:bg-green-600 text-white"
                         onClick={handleStartQuiz}
                     >

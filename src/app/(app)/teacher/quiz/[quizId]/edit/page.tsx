@@ -2,20 +2,21 @@
 'use client'
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { BookUp, Trash2, PlusCircle, Loader2 } from "lucide-react";
+import { Play, Trash2, PlusCircle, Loader2 } from "lucide-react";
 import type { Quiz, Question } from '@/lib/types';
 
 export default function EditQuizPage() {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
   const [loading, setLoading] = useState(true);
   const params = useParams();
+  const router = useRouter();
   const quizId = params?.quizId as string;
   
   useEffect(() => {
@@ -30,18 +31,23 @@ export default function EditQuizPage() {
                 questions: parsedQuiz.questions.map((q: Omit<Question, 'id'>, i: number) => ({...q, id: `temp-${i}`}))
             };
             setQuiz(quizWithIds);
-            // Keep the data in session storage in case of a page refresh
-            // sessionStorage.removeItem('newQuiz'); 
         } catch(e) {
             console.error("Failed to parse quiz data from session storage", e);
             setQuiz(null); 
         }
     } else {
-        // If no data in session storage, we can't display a quiz
         setQuiz(null);
     }
     setLoading(false);
   }, [quizId]);
+
+  const handleStartQuiz = () => {
+    // In a real app, you would first save any edits to the quiz to the database.
+    // Then you would create a new "session" document in Firestore with a unique PIN.
+    if (quiz) {
+      router.push(`/teacher/room/${quiz.id}`);
+    }
+  };
 
   if (loading) {
     return (
@@ -66,11 +72,11 @@ export default function EditQuizPage() {
        <div className="flex justify-between items-start">
         <div>
             <h1 className="text-3xl font-bold font-headline">Review & Edit Quiz</h1>
-            <p className="text-muted-foreground">Modify questions and answers before publishing.</p>
+            <p className="text-muted-foreground">Modify questions and answers before starting the quiz.</p>
         </div>
-        <Button className="bg-brand-accent hover:bg-brand-accent/90 text-accent-foreground">
-            <BookUp className="mr-2 h-4 w-4" />
-            Publish Quiz
+        <Button onClick={handleStartQuiz} className="bg-green-500 hover:bg-green-600 text-white">
+            <Play className="mr-2 h-4 w-4" />
+            Start Quiz
         </Button>
       </div>
 
