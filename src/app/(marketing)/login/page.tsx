@@ -6,9 +6,11 @@ import { Logo } from '@/components/logo';
 import { useAuth } from '@/lib/auth';
 import { Chrome } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const [isTeacher, setIsTeacher] = useState(true);
 
   return (
     <div className="flex-grow flex items-center justify-center bg-grid-pattern">
@@ -23,9 +25,14 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <Button className="w-full bg-[#4285F4] hover:bg-[#4285F4]/90 text-white" onClick={() => login('teacher')}>
+            <div className="flex justify-around">
+                <Button variant={isTeacher ? 'default' : 'outline'} onClick={() => setIsTeacher(true)}>I'm a Teacher</Button>
+                <Button variant={!isTeacher ? 'default' : 'outline'} onClick={() => setIsTeacher(false)}>I'm a Student</Button>
+            </div>
+
+            <Button className="w-full bg-[#4285F4] hover:bg-[#4285F4]/90 text-white" onClick={() => login(isTeacher ? 'teacher' : 'student')}>
               <Chrome className="mr-2 h-4 w-4" />
-              Sign in with Google
+              Sign in with Google as a {isTeacher ? 'Teacher' : 'Student'}
             </Button>
              <p className="text-xs text-muted-foreground text-center">
                By continuing, you agree to our Terms of Service.
