@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import type { User } from '@/lib/types';
 import {
   onAuthStateChanged,
@@ -10,7 +10,7 @@ import {
   User as FirebaseUser
 } from 'firebase/auth';
 import { useAuth as useFirebaseAuth, useFirestore } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -26,49 +26,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
   const auth = useFirebaseAuth();
   const firestore = useFirestore();
 
-  const handleUser = async (firebaseUser: FirebaseUser | null) => {
-    if (firebaseUser && firestore) {
-      const userRef = doc(firestore, 'users', firebaseUser.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (userSnap.exists()) {
-        const appUser = userSnap.data() as User;
-        setUser(appUser);
-        // Redirect based on role, but avoid redirect loops
-        const currentPath = window.location.pathname;
-        if (appUser.role === 'teacher' && !currentPath.startsWith('/teacher')) {
-          router.push('/teacher/dashboard');
-        } else if (appUser.role === 'student' && !currentPath.startsWith('/join') && !currentPath.startsWith('/room')) {
-          router.push('/join');
-        }
-      } else {
-         // This can happen if the user record isn't created yet or was deleted.
-         // We will handle new user creation in the login function.
-         // If a user is logged in via Firebase but has no record, we can treat them as logged out for app purposes.
-         setUser(null);
-      }
-    } else {
-      setUser(null);
-    }
-    setLoading(false);
-  };
-  
   useEffect(() => {
-    if (!auth) {
+    if (!auth || !firestore) {
       setLoading(true);
       return;
     };
 
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        handleUser(firebaseUser);
-    });
+    const handleUser = async (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        const userRef = doc(firestore, 'users', firebaseUser.uid);
+        const userSnap = await getDoc(userRef);
+  
+        if (userSnap.exists()) {
+          const appUser = userSnap.data() as User;
+          setUser(appUser);
+          // Redirect based on role if they land on a page they shouldn't be on
+          if (appUser.role === 'teacher' && !pathname.startsWith('/teacher')) {
+            router.push('/teacher/dashboard');
+          } else if (appUser.role === 'student' && !pathname.startsWith('/join') && !pathname.startsWith('/room')) {
+            router.push('/join');
+          }
+        } else {
+           // This case is for a newly signed-in user whose document might not be created yet.
+           // The `login` function will handle the document creation.
+           // For an existing Firebase user without a doc, they are effectively logged out of our app.
+           setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, handleUser);
 
     return () => unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth, firestore]);
+  }, [auth, firestore, router]);
 
 
   const login = async (role: 'teacher' | 'student') => {
@@ -86,11 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userRef = doc(firestore, 'users', firebaseUser.uid);
       const userSnap = await getDoc(userRef);
 
-      if (userSnap.exists()) {
-         // User exists, handle them. The onAuthStateChanged listener will do this.
-         console.log("Existing user signed in.");
-      } else {
-        // This is a new user, create their record
+      if (!userSnap.exists()) {
         const newUser: User = {
           id: firebaseUser.uid,
           name: firebaseUser.displayName || 'Anonymous',
@@ -102,17 +96,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await setDoc(userRef, newUser);
         setUser(newUser);
         
-        // After creating the user, redirect them.
-        if (newUser.role === 'teacher') {
-          router.push('/teacher/dashboard');
-        } else {
-          router.push('/join');
-        }
+        // The useEffect will handle redirection
       }
+      // If user exists, the onAuthStateChanged listener will handle setting the user state and redirection.
 
     } catch (error) {
       console.error("Authentication failed:", error);
-      setLoading(false);
+    } finally {
+      // Don't set loading to false here immediately. 
+      // The onAuthStateChanged listener will do it once the user state is fully resolved.
     }
   };
 
@@ -133,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) return;
     try {
       await signOut(auth);
+      setUser(null);
       router.push('/');
     } catch (error) {
       console.error("Sign out failed:", error);
