@@ -132,7 +132,7 @@ export default function UploadPdfPage() {
                         <p className="mt-4 text-center text-muted-foreground">
                             {file ? file.name : 'Drag & drop a PDF here, or click to select'}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-2">Maximum file size: 10240 KB</p>
+                        <p className="text-xs text-muted-foreground mt-2">Maximum file size: 10 MB</p>
                         <input
                             id="pdf-upload"
                             type="file"
