@@ -12,19 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { BookUp, Trash2, PlusCircle, Loader2 } from "lucide-react";
 import type { Quiz, Question } from '@/lib/types';
 
-
-// Mock data, in a real app this would be fetched from Firestore
-const mockQuizData = {
-    id: 'ai-generated-123',
-    title: 'The Solar System',
-    questions: [
-        { id: 'q1', question: 'Which planet is known as the Red Planet?', options: ['Earth', 'Mars', 'Jupiter', 'Venus'], correctAnswer: 'Mars' },
-        { id: 'q2', question: 'What is the largest planet in our solar system?', options: ['Saturn', 'Neptune', 'Jupiter', 'Uranus'], correctAnswer: 'Jupiter' },
-        { id: 'q3', question: 'How many planets are in our solar system?', options: ['7', '8', '9', '10'], correctAnswer: '8' },
-    ]
-};
-
-
 export default function EditQuizPage() {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,16 +27,18 @@ export default function EditQuizPage() {
             const quizWithIds = {
                 id: quizId || 'ai-generated-quiz',
                 ...parsedQuiz,
-                questions: parsedQuiz.questions.map((q: Question, i: number) => ({...q, id: q.id || `temp-${i}`}))
+                questions: parsedQuiz.questions.map((q: Omit<Question, 'id'>, i: number) => ({...q, id: `temp-${i}`}))
             };
             setQuiz(quizWithIds);
-            sessionStorage.removeItem('newQuiz');
+            // Keep the data in session storage in case of a page refresh
+            // sessionStorage.removeItem('newQuiz'); 
         } catch(e) {
             console.error("Failed to parse quiz data from session storage", e);
-            setQuiz(mockQuizData); 
+            setQuiz(null); 
         }
     } else {
-        setQuiz(mockQuizData);
+        // If no data in session storage, we can't display a quiz
+        setQuiz(null);
     }
     setLoading(false);
   }, [quizId]);
@@ -58,12 +47,18 @@ export default function EditQuizPage() {
     return (
         <div className="flex justify-center items-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="ml-4">Loading quiz...</p>
         </div>
     )
   }
 
   if (!quiz) {
-      return <div>Quiz not found.</div>
+      return (
+        <div className="text-center">
+            <h2 className="text-xl font-semibold">Quiz data not found</h2>
+            <p className="text-muted-foreground">Could not load the generated quiz. Please try creating one again.</p>
+        </div>
+      )
   }
 
   return (
@@ -128,4 +123,3 @@ export default function EditQuizPage() {
     </div>
   );
 }
-
