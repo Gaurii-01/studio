@@ -28,14 +28,14 @@ export function Header() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10 text-2xl">
-                        {user.photoURL.startsWith('http') ? (
-                           <AvatarFallback>
-                             {user.name.charAt(0).toUpperCase()}
-                           </AvatarFallback>
-                        ) : (
-                          <span>{user.photoURL}</span>
-                        )}
+                    <Avatar className="h-10 w-10 text-2xl flex items-center justify-center bg-accent">
+                      {user.photoURL && !user.photoURL.startsWith('http') ? (
+                        <span>{user.photoURL}</span>
+                      ) : (
+                        <AvatarFallback>
+                          {user.name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      )}
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>

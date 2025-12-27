@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Smile } from 'lucide-react';
 
-const EMOJIS = ['🧑‍💻', '🧑‍🚀', '🕵️‍♂️', '🎨', '🎸', '🤔', '👩‍🏫', '🧑‍🎓', '🦸‍♀️', '🦸‍♂️', '🧑‍🔬', '🧑‍🎨', '🧑‍🚒', '🧑‍✈️', '🧑‍⚖️'];
+const EMOJIS = ['😀', '😁', '😂', '😊', '😎', '😍', '😘', '🤔', '😴', '🥳', '🤯', '😭', '😠', '😱', '🤩'];
 
 export default function JoinPage() {
     const router = useRouter();

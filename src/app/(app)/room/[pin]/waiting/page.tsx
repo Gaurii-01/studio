@@ -8,11 +8,11 @@ import { Users, Loader2 } from 'lucide-react';
 type Player = { id: string; name: string; avatar: string };
 
 const mockIncomingPlayers: Player[] = [
-    { id: '1', name: 'Alice', avatar: '👩‍💻' },
-    { id: '2', name: 'Bob', avatar: '🧑‍🚀' },
+    { id: '1', name: 'Alice', avatar: '😀' },
+    { id: '2', name: 'Bob', avatar: '😎' },
     { id: '3', name: 'You', avatar: '🤔' },
-    { id: '4', name: 'Diana', avatar: '🎨' },
-    { id: '5', name: 'Eve', avatar: '🎸' },
+    { id: '4', name: 'Diana', avatar: '😍' },
+    { id: '5', name: 'Eve', avatar: '😊' },
 ];
 
 export default function StudentWaitingLobby({ params }: { params: { pin: string } }) {
@@ -63,12 +63,8 @@ export default function StudentWaitingLobby({ params }: { params: { pin: string 
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                             {players.map(player => (
                                 <div key={player.id} className="flex flex-col items-center gap-2 animate-in fade-in zoom-in">
-                                    <Avatar className="text-2xl">
-                                        {player.avatar.startsWith('http') ? (
-                                            <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
-                                        ) : (
-                                            <span>{player.avatar}</span>
-                                        )}
+                                    <Avatar className="h-12 w-12 text-2xl flex items-center justify-center bg-accent">
+                                        <span>{player.avatar}</span>
                                     </Avatar>
                                     <span className="text-sm font-medium truncate">{player.name}</span>
                                 </div>
