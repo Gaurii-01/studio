@@ -10,6 +10,8 @@ const ImportQuizFromPdfInputSchema = z.object({
   documentText: z.string().describe('The full text content extracted from a PDF document.'),
   numQuestions: z.number().min(5).max(30).default(10).describe('Number of questions to generate'),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium').describe('Difficulty level'),
+  timePerQuestion: z.number().int().positive().describe('Time limit per question in seconds'),
+  pointsPerQuestion: z.number().int().positive().describe('Points per correct answer'),
 });
 
 export type ImportQuizFromPdfInput = z.infer<typeof ImportQuizFromPdfInputSchema>;
@@ -17,11 +19,13 @@ export type ImportQuizFromPdfInput = z.infer<typeof ImportQuizFromPdfInputSchema
 const ImportQuizFromPdfOutputSchema = z.object({
   quiz: z.object({
     title: z.string().describe('The title of the quiz, derived from the document content.'),
+    timePerQuestion: z.number().int().positive().describe('Time limit per question in seconds'),
     questions: z.array(
       z.object({
         question: z.string().describe('The text of the question.'),
         options: z.array(z.string()).describe('The possible answers to the question.'),
         correctAnswer: z.string().describe('The correct answer to the question.'),
+        points: z.number().int().positive().describe('Points for this question'),
       })
     ).describe('The questions in the quiz.'),
   }).describe('The generated quiz.'),
@@ -59,10 +63,12 @@ Document Content:
 3. Each question must be a multiple-choice question with exactly 4 plausible options.
 4. The correct answer MUST be verifiable from the provided document content.
 5. The quiz title should reflect the main topic of the document.
+6. The time limit for each question is {{timePerQuestion}} seconds.
+7. Each correct answer is worth {{pointsPerQuestion}} points.
 
 *Important:* Only use information from the provided document. Do not add any external knowledge.
 
-Return a valid JSON object matching the required schema. Ensure the JSON is well-formed and can be parsed directly.`,
+Return a valid JSON object matching the required schema. The final JSON object should not have any surrounding text or markdown. Ensure the JSON is well-formed and can be parsed directly.`,
 });
 
 /**

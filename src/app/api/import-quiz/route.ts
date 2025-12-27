@@ -29,6 +29,8 @@ export async function POST(req: Request) {
     const file = formData.get('file') as File | null;
     const numQuestions = parseInt(formData.get('numQuestions') as string, 10) || 10;
     const difficulty = (formData.get('difficulty') as 'easy' | 'medium' | 'hard') || 'medium';
+    const timePerQuestion = parseInt(formData.get('timePerQuestion') as string, 10) || 30;
+    const pointsPerQuestion = parseInt(formData.get('pointsPerQuestion') as string, 10) || 100;
 
     if (!file) {
       return NextResponse.json({ error: 'File is missing' }, { status: 400 });
@@ -50,6 +52,8 @@ export async function POST(req: Request) {
       documentText,
       numQuestions,
       difficulty,
+      timePerQuestion,
+      pointsPerQuestion,
     });
 
     return NextResponse.json(result, { status: 200 });

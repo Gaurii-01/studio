@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Sparkles, Loader2 } from "lucide-react";
-import { generateQuizWithAI } from '@/ai/flows/generate-quiz-with-ai';
+import { Sparkles, Loader2, Timer, Award } from "lucide-react";
+import { generateQuizWithAI, GenerateQuizWithAIInput } from '@/ai/flows/generate-quiz-with-ai';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -15,6 +15,8 @@ export default function GenerateWithAiPage() {
     const [topic, setTopic] = useState('');
     const [difficulty, setDifficulty] = useState('medium');
     const [numQuestions, setNumQuestions] = useState(5);
+    const [timePerQuestion, setTimePerQuestion] = useState(30);
+    const [pointsPerQuestion, setPointsPerQuestion] = useState(100);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const router = useRouter();
@@ -23,15 +25,16 @@ export default function GenerateWithAiPage() {
         e.preventDefault();
         setIsLoading(true);
         try {
-            // In a real application, the result would be saved to Firestore,
-            // and we would redirect to the edit page with the new quiz ID.
-            const result = await generateQuizWithAI({
+            const input: GenerateQuizWithAIInput = {
                 topic,
                 difficulty: difficulty as 'easy' | 'medium' | 'hard',
                 numberOfQuestions: numQuestions,
-            });
+                timePerQuestion,
+                pointsPerQuestion,
+            };
+            
+            const result = await generateQuizWithAI(input);
 
-            // For now, let's store it in sessionStorage to pass to the edit page
             sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
 
             console.log("AI Generated Quiz:", result);
@@ -39,7 +42,6 @@ export default function GenerateWithAiPage() {
                 title: "Quiz Generated Successfully!",
                 description: `Your quiz on "${result.quiz.title}" is ready for review.`,
             });
-            // Mock redirection to an edit page
             router.push(`/teacher/quiz/ai-generated-123/edit`);
         } catch (error) {
             console.error("AI Generation Error:", error);
@@ -77,20 +79,8 @@ export default function GenerateWithAiPage() {
                                 required
                             />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <Label htmlFor="difficulty">Difficulty</Label>
-                                <Select value={difficulty} onValueChange={setDifficulty}>
-                                    <SelectTrigger id="difficulty">
-                                        <SelectValue placeholder="Select difficulty" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="easy">Easy</SelectItem>
-                                        <SelectItem value="medium">Medium</SelectItem>
-                                        <SelectItem value="hard">Hard</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+
+                        <div className="space-y-4">
                             <div className="space-y-2">
                                 <Label htmlFor="num-questions">Number of Questions: {numQuestions}</Label>
                                 <Slider
@@ -102,7 +92,49 @@ export default function GenerateWithAiPage() {
                                     onValueChange={(value) => setNumQuestions(value[0])}
                                 />
                             </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="difficulty">Difficulty</Label>
+                                    <Select value={difficulty} onValueChange={setDifficulty}>
+                                        <SelectTrigger id="difficulty">
+                                            <SelectValue placeholder="Select difficulty" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="easy">Easy</SelectItem>
+                                            <SelectItem value="medium">Medium</SelectItem>
+                                            <SelectItem value="hard">Hard</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="time-per-question" className="flex items-center gap-2"><Timer className="h-4 w-4" /> Time per Question (s)</Label>
+                                    <Input
+                                        id="time-per-question"
+                                        type="number"
+                                        value={timePerQuestion}
+                                        onChange={(e) => setTimePerQuestion(Number(e.target.value))}
+                                        min={10}
+                                        max={120}
+                                        step={5}
+                                        required
+                                    />
+                                </div>
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="points-per-question" className="flex items-center gap-2"><Award className="h-4 w-4" /> Points per Question</Label>
+                                <Input
+                                    id="points-per-question"
+                                    type="number"
+                                    value={pointsPerQuestion}
+                                    onChange={(e) => setPointsPerQuestion(Number(e.target.value))}
+                                    min={10}
+                                    max={1000}
+                                    step={10}
+                                    required
+                                />
+                            </div>
                         </div>
+
                         <Button type="submit" className="w-full" disabled={isLoading || !topic}>
                             {isLoading ? (
                                 <>

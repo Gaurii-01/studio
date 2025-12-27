@@ -12,6 +12,7 @@ export interface Question {
   question: string;
   options: string[];
   correctAnswer: string;
+  points: number;
 }
 
 export interface Quiz {
@@ -20,6 +21,7 @@ export interface Quiz {
   questions: Question[];
   creatorId: string;
   createdAt: Date;
+  timePerQuestion: number;
 }
 
 export interface SessionParticipant {

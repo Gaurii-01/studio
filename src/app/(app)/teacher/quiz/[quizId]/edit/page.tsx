@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Play, Trash2, PlusCircle, Loader2 } from "lucide-react";
+import { Play, Trash2, PlusCircle, Loader2, Timer, Award } from "lucide-react";
 import type { Quiz, Question } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 export default function EditQuizPage() {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
@@ -42,11 +43,22 @@ export default function EditQuizPage() {
   }, [quizId]);
 
   const handleStartQuiz = () => {
-    // In a real app, you would first save any edits to the quiz to the database.
-    // Then you would create a new "session" document in Firestore with a unique PIN.
     if (quiz) {
       router.push(`/teacher/room/${quiz.id}`);
     }
+  };
+
+  const handlePointsChange = (questionId: string, newPoints: number) => {
+    if (!quiz) return;
+    setQuiz(prevQuiz => {
+        if (!prevQuiz) return null;
+        return {
+            ...prevQuiz,
+            questions: prevQuiz.questions.map(q => 
+                q.id === questionId ? { ...q, points: newPoints } : q
+            )
+        }
+    });
   };
 
   if (loading) {
@@ -82,10 +94,15 @@ export default function EditQuizPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Quiz Title</CardTitle>
+          <CardTitle>Quiz Details</CardTitle>
         </CardHeader>
-        <CardContent>
-          <Input defaultValue={quiz.title} className="text-lg" />
+        <CardContent className="space-y-4">
+          <Input defaultValue={quiz.title} className="text-lg font-semibold" />
+          <div className='flex gap-4'>
+             <Badge variant="outline" className="flex gap-2 items-center">
+                <Timer className="h-4 w-4" /> {quiz.timePerQuestion}s per question
+             </Badge>
+          </div>
         </CardContent>
       </Card>
 
@@ -116,6 +133,20 @@ export default function EditQuizPage() {
                 </RadioGroup>
             </div>
           </CardContent>
+           <CardFooter>
+             <div className="space-y-2 w-full">
+                <Label htmlFor={`points-${q.id}`} className="flex items-center gap-2"><Award className="h-4 w-4" /> Points</Label>
+                <Input
+                    id={`points-${q.id}`}
+                    type="number"
+                    value={q.points}
+                    onChange={(e) => handlePointsChange(q.id, Number(e.target.value))}
+                    className="w-32"
+                    min={0}
+                    step={10}
+                />
+            </div>
+          </CardFooter>
         </Card>
       ))}
 

@@ -4,10 +4,20 @@
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileUp, Loader2, CheckCircle, AlertCircle, UploadCloud } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { FileUp, Loader2, CheckCircle, AlertCircle, UploadCloud, Timer, Award } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type UploadStatus = 'idle' | 'uploading' | 'processing' | 'success' | 'error';
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -16,6 +26,10 @@ export default function UploadPdfPage() {
     const [file, setFile] = useState<File | null>(null);
     const [status, setStatus] = useState<UploadStatus>('idle');
     const [progress, setProgress] = useState(0);
+    const [numQuestions, setNumQuestions] = useState(10);
+    const [difficulty, setDifficulty] = useState('medium');
+    const [timePerQuestion, setTimePerQuestion] = useState(30);
+    const [pointsPerQuestion, setPointsPerQuestion] = useState(100);
     const { toast } = useToast();
     const router = useRouter();
 
@@ -29,7 +43,7 @@ export default function UploadPdfPage() {
                 });
                 return;
             }
-             if (files[0].size > MAX_FILE_SIZE) {
+            if (files[0].size > MAX_FILE_SIZE) {
                 toast({
                     variant: 'destructive',
                     title: 'File Too Large',
@@ -60,11 +74,12 @@ export default function UploadPdfPage() {
         setStatus('uploading');
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('numQuestions', '10');
-        formData.append('difficulty', 'medium');
+        formData.append('numQuestions', String(numQuestions));
+        formData.append('difficulty', difficulty);
+        formData.append('timePerQuestion', String(timePerQuestion));
+        formData.append('pointsPerQuestion', String(pointsPerQuestion));
         
         try {
-            // Simulate initial upload progress
             setProgress(30);
 
             const response = await fetch('/api/import-quiz', {
@@ -84,7 +99,6 @@ export default function UploadPdfPage() {
 
             setProgress(100);
 
-            // Store in sessionStorage to pass to the edit page
             sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
 
             console.log("PDF Import Result:", result);
@@ -93,7 +107,6 @@ export default function UploadPdfPage() {
                 title: "Quiz Imported Successfully!",
                 description: `Extracted ${result.quiz.questions.length} questions from your PDF.`,
             });
-            // In a real app, save result to DB and redirect
             router.push(`/teacher/quiz/pdf-imported-123/edit`);
         } catch (error) {
             console.error("PDF Processing Error:", error);
@@ -116,10 +129,65 @@ export default function UploadPdfPage() {
                         Upload PDF to Create Quiz
                     </CardTitle>
                     <CardDescription>
-                        Drag and drop your PDF file below. The AI will read it and create a quiz for you.
+                        Configure your quiz settings, then upload your PDF file. The AI will read it and create a quiz for you.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="num-questions">Number of Questions: {numQuestions}</Label>
+                            <Slider
+                                id="num-questions"
+                                min={5}
+                                max={20}
+                                step={1}
+                                value={[numQuestions]}
+                                onValueChange={(value) => setNumQuestions(value[0])}
+                            />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="difficulty">Difficulty</Label>
+                                <Select value={difficulty} onValueChange={setDifficulty}>
+                                    <SelectTrigger id="difficulty">
+                                        <SelectValue placeholder="Select difficulty" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="easy">Easy</SelectItem>
+                                        <SelectItem value="medium">Medium</SelectItem>
+                                        <SelectItem value="hard">Hard</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="time-per-question" className="flex items-center gap-2"><Timer className="h-4 w-4" /> Time per Question (s)</Label>
+                                <Input
+                                    id="time-per-question"
+                                    type="number"
+                                    value={timePerQuestion}
+                                    onChange={(e) => setTimePerQuestion(Number(e.target.value))}
+                                    min={10}
+                                    max={120}
+                                    step={5}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="points-per-question" className="flex items-center gap-2"><Award className="h-4 w-4" /> Points per Question</Label>
+                            <Input
+                                id="points-per-question"
+                                type="number"
+                                value={pointsPerQuestion}
+                                onChange={(e) => setPointsPerQuestion(Number(e.target.value))}
+                                min={10}
+                                max={1000}
+                                step={10}
+                                required
+                            />
+                        </div>
+                    </div>
+
                     <div 
                         className="flex flex-col items-center justify-center p-10 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary transition-colors"
                         onDragOver={handleDragOver}
