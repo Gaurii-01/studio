@@ -51,7 +51,7 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
         setQuiz(mockQuizData);
     }
     setLoading(false);
-  }, [params.quizId]);
+  }, []);
 
   if (loading) {
     return (
