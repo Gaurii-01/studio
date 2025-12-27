@@ -1,3 +1,4 @@
+
 'use client'
 
 import { useState, useEffect } from 'react';
@@ -125,3 +126,4 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
     </div>
   );
 }
+
