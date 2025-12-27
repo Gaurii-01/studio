@@ -11,20 +11,12 @@ import { useState } from 'react';
 export default function LoginPage() {
   const { login, loading } = useAuth();
   const [isTeacher, setIsTeacher] = useState(true);
-  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const handleLogin = async () => {
-    setIsSigningIn(true);
-    try {
-      await login(isTeacher ? 'teacher' : 'student');
-    } catch (error) {
-      // Error is logged in the auth provider
-      setIsSigningIn(false);
-    }
-    // No need to set isSigningIn to false on success, as the page will redirect
+    await login(isTeacher ? 'teacher' : 'student');
   };
 
-  const isButtonDisabled = loading || isSigningIn;
+  const isButtonDisabled = loading;
 
   return (
     <div className="flex-grow flex items-center justify-center bg-grid-pattern">
@@ -45,12 +37,12 @@ export default function LoginPage() {
             </div>
 
             <Button className="w-full bg-[#4285F4] hover:bg-[#4285F4]/90 text-white" onClick={handleLogin} disabled={isButtonDisabled}>
-              {isSigningIn ? (
+              {loading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Chrome className="mr-2 h-4 w-4" />
               )}
-              {isSigningIn ? 'Signing in...' : `Sign in with Google as a ${isTeacher ? 'Teacher' : 'Student'}`}
+              {loading ? 'Signing in...' : `Sign in with Google`}
             </Button>
              <p className="text-xs text-muted-foreground text-center">
                By continuing, you agree to our Terms of Service.

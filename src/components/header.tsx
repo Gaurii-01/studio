@@ -10,13 +10,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LayoutDashboard, LogOut, User as UserIcon } from 'lucide-react';
+import { LayoutDashboard, LogOut, User as UserIcon, Loader2 } from 'lucide-react';
 import { Logo } from './logo';
 import Link from 'next/link';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 
 export function Header() {
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -24,18 +24,19 @@ export function Header() {
         <Logo />
         <div className="flex flex-1 items-center justify-end space-x-4">
           <nav className="flex items-center space-x-1">
-            {user ? (
+            {loading ? (
+              <Loader2 className="h-6 w-6 animate-spin" />
+            ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                     <Avatar className="h-10 w-10 text-2xl flex items-center justify-center bg-accent">
-                      {user.photoURL && !user.photoURL.startsWith('http') ? (
-                        <span>{user.photoURL}</span>
-                      ) : (
-                        <AvatarFallback>
-                          {user.name.charAt(0).toUpperCase()}
+                      {user.photoURL ? (
+                        <AvatarImage src={user.photoURL} alt={user.name} />
+                      ) : null}
+                       <AvatarFallback>
+                          {user.name?.charAt(0).toUpperCase() || '?'}
                         </AvatarFallback>
-                      )}
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
