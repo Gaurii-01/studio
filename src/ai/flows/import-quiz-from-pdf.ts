@@ -22,12 +22,12 @@ export type ImportQuizFromPdfInput = z.infer<typeof ImportQuizFromPdfInputSchema
 
 const ImportQuizFromPdfOutputSchema = z.object({
   quiz: z.object({
-    title: z.string().describe('The title of the quiz.'),
+    title: z.string().describe('The title of the quiz, derived from the document content.'),
     questions: z.array(
       z.object({
         question: z.string().describe('The text of the question.'),
-        options: z.array(z.string()).describe('The possible answers to the question.'),
-        correctAnswer: z.string().describe('The correct answer to the question.'),
+        options: z.array(z.string()).describe('The possible answers to the question. Must contain 4 options.'),
+        correctAnswer: z.string().describe('The correct answer to the question, which must be one of the provided options.'),
       })
     ).describe('The questions in the quiz.'),
   }).describe('The generated quiz.'),
@@ -43,7 +43,19 @@ const prompt = ai.definePrompt({
   name: 'importQuizFromPdfPrompt',
   input: {schema: ImportQuizFromPdfInputSchema},
   output: {schema: ImportQuizFromPdfOutputSchema},
-  prompt: `You are an expert teacher specializing in creating quizzes from existing material.\n\nYou will be provided with a PDF document. You will extract questions, options, and the correct answer from this PDF document, and return them as a valid JSON object matching the output schema.\n\nPDF Document: {{media url=pdfDataUri}}`,
+  prompt: `You are an expert educator specializing in creating quizzes from teaching materials. Your task is to act as a Retrieval-Augmented Generation (RAG) system.
+
+First, you will thoroughly analyze the provided PDF document. Then, based *only* on the information contained within that document, you will generate a quiz.
+
+Follow these instructions carefully:
+1.  **Analyze the Document**: Read the entire PDF document to understand its content, topics, and key concepts.
+    - PDF Document: {{media url=pdfDataUri}}
+2.  **Generate a Quiz**: Create a quiz object based on the document's content.
+3.  **Title**: The quiz title should be derived from the main topic of the document.
+4.  **Questions**: Generate at least 5 relevant questions.
+5.  **Options**: Each question must have exactly four plausible options.
+6.  **Correct Answer**: For each question, the correct answer must be one of the four options and must be directly verifiable from the provided document.
+7.  **Output Format**: Return a single, valid JSON object that conforms to the specified output schema. Do not include any text or formatting outside of the JSON object.`,
 });
 
 const importQuizFromPdfFlow = ai.defineFlow(
