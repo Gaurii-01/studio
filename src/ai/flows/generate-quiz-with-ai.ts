@@ -1,25 +1,25 @@
 'use server';
 
 /**
- * @fileOverview AI-powered quiz generator flow for PeerQuiz AI
+ * PeerQuiz AI - STRICT topic-based quiz generator
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-/* ---------------- INPUT SCHEMA ---------------- */
+/* ---------- INPUT ---------- */
 
 const GenerateQuizWithAIInputSchema = z.object({
-  topic: z.string().min(2).describe('The topic of the quiz'),
+  topic: z.string().min(3, 'Topic is required'),
   difficulty: z.enum(['easy', 'medium', 'hard']),
-  numberOfQuestions: z.number().int().min(1).max(20),
+  numberOfQuestions: z.number().int().min(1).max(15),
 });
 
 export type GenerateQuizWithAIInput = z.infer<
   typeof GenerateQuizWithAIInputSchema
 >;
 
-/* ---------------- OUTPUT SCHEMA ---------------- */
+/* ---------- OUTPUT ---------- */
 
 const GenerateQuizWithAIOutputSchema = z.object({
   quiz: z.object({
@@ -27,7 +27,7 @@ const GenerateQuizWithAIOutputSchema = z.object({
     questions: z.array(
       z.object({
         question: z.string(),
-        options: z.array(z.string()).length(4),
+        options: z.array(z.string()).min(4),
         correctAnswer: z.string(),
       })
     ),
@@ -38,82 +38,47 @@ export type GenerateQuizWithAIOutput = z.infer<
   typeof GenerateQuizWithAIOutputSchema
 >;
 
-/* ---------------- PROMPT ---------------- */
+/* ---------- PROMPT ---------- */
 
 const generateQuizPrompt = ai.definePrompt({
   name: 'generateQuizPrompt',
-
-  // ✅ IMPORTANT: Explicit Gemini model
-  model: 'googleai/gemini-1.5-flash',
-
   input: { schema: GenerateQuizWithAIInputSchema },
   output: { schema: GenerateQuizWithAIOutputSchema },
 
-  // ✅ Add randomness
-  config: {
-    temperature: 0.9,
-  },
-
   prompt: `
-You are an expert teacher creating UNIQUE quizzes.
+SYSTEM RULE (MANDATORY):
+You MUST generate questions ONLY from the given topic.
+If the topic is "{{topic}}", then EVERY question MUST be about "{{topic}}".
+Do NOT include any unrelated subject.
 
-STRICT RULES:
-- Generate a NEW quiz every time
-- DO NOT reuse examples
-- Use the topic provided by the user ONLY
-- Questions must strictly match the topic
+QUIZ CONFIG:
+Topic = "{{topic}}"
+Difficulty = "{{difficulty}}"
+Number of questions = {{numberOfQuestions}}
 
-QUIZ DETAILS:
-- Topic: "{{topic}}"
-- Difficulty: "{{difficulty}}"
-- Number of Questions: {{numberOfQuestions}}
-- Each question must have EXACTLY 4 options
-- ONLY ONE correct answer per question
+VALIDATION RULE:
+If a question does NOT relate to "{{topic}}", it is INVALID and must be replaced.
 
-Return ONLY valid JSON matching this structure:
+FORMAT RULES:
+- Exactly 4 options per question
+- Exactly 1 correct answer
+- Use clear, topic-specific language
+
+Return ONLY valid JSON in this structure:
 
 {
   "quiz": {
-    "title": "Quiz Title related to the topic",
+    "title": "Quiz on {{topic}}",
     "questions": [
       {
-        "question": "Question text",
-        "options": ["Option A", "Option B", "Option C", "Option D"],
-        "correctAnswer": "One of the above options exactly"
+        "question": "Topic-specific question",
+        "options": ["A", "B", "C", "D"],
+        "correctAnswer": "A"
       }
     ]
   }
 }
 
-DO NOT add explanations.
-DO NOT add markdown.
-DO NOT add extra text.
-`,
-});
-
-/* ---------------- FLOW ---------------- */
-
-const generateQuizWithAIFlow = ai.defineFlow(
-  {
-    name: 'generateQuizWithAIFlow',
-    inputSchema: GenerateQuizWithAIInputSchema,
-    outputSchema: GenerateQuizWithAIOutputSchema,
-  },
-  async (input) => {
-    const response = await generateQuizPrompt(input);
-
-    if (!response.output) {
-      throw new Error('Quiz generation failed');
-    }
-
-    return response.output;
-  }
-);
-
-/* ---------------- EXPORT FUNCTION ---------------- */
-
-export async function generateQuizWithAI(
-  input: GenerateQuizWithAIInput
-): Promise<GenerateQuizWithAIOutput> {
-  return generateQuizWithAIFlow(input);
-}
+NO markdown.
+NO explanations.
+NO extra

@@ -75,14 +75,13 @@ export default function GenerateWithAiPage() {
                                 value={topic}
                                 onChange={(e) => setTopic(e.target.value)}
                                 required
-                                suppressHydrationWarning
                             />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="difficulty">Difficulty</Label>
                                 <Select value={difficulty} onValueChange={setDifficulty}>
-                                    <SelectTrigger id="difficulty" suppressHydrationWarning>
+                                    <SelectTrigger id="difficulty">
                                         <SelectValue placeholder="Select difficulty" />
                                     </SelectTrigger>
                                     <SelectContent>
