@@ -55,13 +55,16 @@ export default function UploadPdfPage() {
             const pdfDataUri = reader.result as string;
 
             try {
-                const resultJson = await importQuizFromPdf({ pdfDataUri });
-                const result = JSON.parse(resultJson);
+                const result = await importQuizFromPdf({ pdfDataUri });
+                
+                // Store in sessionStorage to pass to the edit page
+                sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
+
                 console.log("PDF Import Result:", result);
                 setStatus('success');
                 toast({
                     title: "Quiz Imported Successfully!",
-                    description: `Extracted ${result?.quiz?.questions?.length || 0} questions from your PDF.`,
+                    description: `Extracted ${result.quiz.questions.length} questions from your PDF.`,
                 });
                 // In a real app, save result to DB and redirect
                 router.push(`/teacher/quiz/pdf-imported-123/edit`);

@@ -5,7 +5,7 @@
  *
  * - importQuizFromPdf - A function that handles the PDF import and quiz generation process.
  * - ImportQuizFromPdfInput - The input type for the importQuizFromPdf function, including the PDF data URI.
- * - ImportQuizFromPdfOutput - The return type for the importQuizFromPdf function, which is a stringified JSON of quiz questions and answers.
+ * - ImportQuizFromPdfOutput - The return type for the importQuizFromPdf function, which is a quiz object.
  */
 
 import {ai} from '@/ai/genkit';
@@ -20,8 +20,20 @@ const ImportQuizFromPdfInputSchema = z.object({
 });
 export type ImportQuizFromPdfInput = z.infer<typeof ImportQuizFromPdfInputSchema>;
 
-const ImportQuizFromPdfOutputSchema = z.string().describe('A JSON string containing the quiz questions and answers extracted from the PDF.');
+const ImportQuizFromPdfOutputSchema = z.object({
+  quiz: z.object({
+    title: z.string().describe('The title of the quiz.'),
+    questions: z.array(
+      z.object({
+        question: z.string().describe('The text of the question.'),
+        options: z.array(z.string()).describe('The possible answers to the question.'),
+        correctAnswer: z.string().describe('The correct answer to the question.'),
+      })
+    ).describe('The questions in the quiz.'),
+  }).describe('The generated quiz.'),
+});
 export type ImportQuizFromPdfOutput = z.infer<typeof ImportQuizFromPdfOutputSchema>;
+
 
 export async function importQuizFromPdf(input: ImportQuizFromPdfInput): Promise<ImportQuizFromPdfOutput> {
   return importQuizFromPdfFlow(input);
@@ -31,7 +43,7 @@ const prompt = ai.definePrompt({
   name: 'importQuizFromPdfPrompt',
   input: {schema: ImportQuizFromPdfInputSchema},
   output: {schema: ImportQuizFromPdfOutputSchema},
-  prompt: `You are an expert teacher specializing in creating quizzes from existing material.\n\nYou will be provided with a PDF document.  You will extract questions and answers from this PDF document, and return them as a JSON string. Make sure the JSON is valid.\n\nPDF Document: {{media url=pdfDataUri}}`,
+  prompt: `You are an expert teacher specializing in creating quizzes from existing material.\n\nYou will be provided with a PDF document. You will extract questions, options, and the correct answer from this PDF document, and return them as a valid JSON object matching the output schema.\n\nPDF Document: {{media url=pdfDataUri}}`,
 });
 
 const importQuizFromPdfFlow = ai.defineFlow(
