@@ -23,7 +23,8 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
       {
-        protocol: 'https',
+        protocol: 'https'
+        ,
         hostname: 'picsum.photos',
         port: '',
         pathname: '/**',
@@ -34,6 +35,11 @@ const nextConfig: NextConfig = {
   },
   // This allows requests from the Firebase Studio development environment.
   allowedDevOrigins: ["https://*.cloudworkstations.dev"],
+  api: {
+    bodyParser: {
+      sizeLimit: '12mb', // Set the body size limit to 12MB
+    },
+  },
 };
 
 export default nextConfig;

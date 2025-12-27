@@ -1,17 +1,13 @@
 'use server';
 /**
- * @fileOverview An AI flow to generate a quiz directly from a PDF document using Gemini.
+ * @fileOverview An AI flow to generate a quiz from extracted PDF text using Gemini.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ImportQuizFromPdfInputSchema = z.object({
-  pdfDataUri: z
-    .string()
-    .describe(
-      "A PDF document as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
-    ),
+  documentText: z.string().describe('The full text content extracted from a PDF document.'),
   numQuestions: z.number().min(5).max(30).default(10).describe('Number of questions to generate'),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium').describe('Difficulty level'),
 });
@@ -47,17 +43,15 @@ export async function importQuizFromPdf(input: ImportQuizFromPdfInput): Promise<
 const quizGenerationPrompt = ai.definePrompt({
   name: 'geminiPdfQuizGenerationPrompt',
   input: {
-    schema: z.object({
-      pdfDataUri: z.string(),
-      numQuestions: z.number(),
-      difficulty: z.string(),
-    }),
+    schema: ImportQuizFromPdfInputSchema,
   },
   output: {schema: ImportQuizFromPdfOutputSchema},
-  prompt: `You are an expert educator creating a quiz based on the provided PDF document.
+  prompt: `You are an expert educator creating a quiz based on the provided document text.
 
-Document:
-{{media url=pdfDataUri}}
+Document Content:
+---
+{{{documentText}}}
+---
 
 *Instructions:*
 1. Read the document and generate EXACTLY {{numQuestions}} questions based ONLY on the content provided.
@@ -82,12 +76,12 @@ const importQuizFromPdfFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      console.log(`Step 1: Generating quiz from PDF with Gemini for ${input.numQuestions} questions at ${input.difficulty} difficulty...`);
+      console.log(`Step 1: Generating quiz from document text with Gemini for ${input.numQuestions} questions at ${input.difficulty} difficulty...`);
       
       const {output} = await quizGenerationPrompt(input);
       
       if (!output || !output.quiz || !output.quiz.questions || output.quiz.questions.length === 0) {
-        throw new Error('Failed to generate quiz questions from the PDF.');
+        throw new Error('Failed to generate quiz questions from the document text.');
       }
       
       console.log(`Successfully generated ${output.quiz.questions.length} questions.`);

@@ -8,7 +8,6 @@ import { FileUp, Loader2, CheckCircle, AlertCircle, UploadCloud } from "lucide-r
 import { Progress } from "@/components/ui/progress";
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { importQuizFromPdf } from '@/ai/flows/import-quiz-from-pdf';
 
 type UploadStatus = 'idle' | 'uploading' | 'processing' | 'success' | 'error';
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -59,54 +58,53 @@ export default function UploadPdfPage() {
         if (!file) return;
 
         setStatus('uploading');
-        // Simulate upload progress
-        const uploadInterval = setInterval(() => {
-            setProgress(prev => Math.min(prev + 10, 99));
-        }, 200);
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('numQuestions', '10');
+        formData.append('difficulty', 'medium');
+        
+        try {
+            // Simulate initial upload progress
+            setProgress(30);
 
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = async () => {
-            clearInterval(uploadInterval);
-            setProgress(100);
+            const response = await fetch('/api/import-quiz', {
+                method: 'POST',
+                body: formData,
+            });
+
+            setProgress(60);
             setStatus('processing');
-            const pdfDataUri = reader.result as string;
-
-
-            try {
-                const result = await importQuizFromPdf({ 
-                  pdfDataUri,
-                  // Using default values for now, can add UI controls for these later
-                  numQuestions: 10, 
-                  difficulty: 'medium'
-                });
-                
-                // Store in sessionStorage to pass to the edit page
-                sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
-
-                console.log("PDF Import Result:", result);
-                setStatus('success');
-                toast({
-                    title: "Quiz Imported Successfully!",
-                    description: `Extracted ${result.quiz.questions.length} questions from your PDF.`,
-                });
-                // In a real app, save result to DB and redirect
-                router.push(`/teacher/quiz/pdf-imported-123/edit`);
-            } catch (error) {
-                console.error("PDF Processing Error:", error);
-                setStatus('error');
-                toast({
-                    variant: 'destructive',
-                    title: "Failed to process PDF.",
-                    description: "The AI could not extract a quiz from the document.",
-                });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'API request failed');
             }
-        };
-        reader.onerror = () => {
-             clearInterval(uploadInterval);
-             setStatus('error');
-             toast({ variant: 'destructive', title: "Failed to read file." });
-        };
+
+            const result = await response.json();
+
+            setProgress(100);
+
+            // Store in sessionStorage to pass to the edit page
+            sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));
+
+            console.log("PDF Import Result:", result);
+            setStatus('success');
+            toast({
+                title: "Quiz Imported Successfully!",
+                description: `Extracted ${result.quiz.questions.length} questions from your PDF.`,
+            });
+            // In a real app, save result to DB and redirect
+            router.push(`/teacher/quiz/pdf-imported-123/edit`);
+        } catch (error) {
+            console.error("PDF Processing Error:", error);
+            setStatus('error');
+            const errorMessage = error instanceof Error ? error.message : "The AI could not extract a quiz from the document.";
+            toast({
+                variant: 'destructive',
+                title: "Failed to process PDF.",
+                description: errorMessage,
+            });
+        }
     };
 
     return (
@@ -146,7 +144,7 @@ export default function UploadPdfPage() {
                         <div className="space-y-2">
                             <Progress value={progress} />
                             <div className="flex items-center justify-center text-sm text-muted-foreground">
-                                {status === 'uploading' && <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Uploading...</>}
+                                {status === 'uploading' && <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Uploading file...</>}
                                 {status === 'processing' && <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> AI is processing your document...</>}
                                 {status === 'success' && <><CheckCircle className="mr-2 h-4 w-4 text-green-500" /> Success! Redirecting...</>}
                                 {status === 'error' && <><AlertCircle className="mr-2 h-4 w-4 text-destructive" /> An error occurred.</>}
