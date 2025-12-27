@@ -40,10 +40,13 @@ const generateQuizPrompt = ai.definePrompt({
   name: 'generateQuizPrompt',
   input: {schema: GenerateQuizWithAIInputSchema},
   output: {schema: GenerateQuizWithAIOutputSchema},
-  prompt: `You are an expert teacher creating a quiz on the topic of {{{topic}}}. The quiz should be of {{{difficulty}}} difficulty and contain {{{numberOfQuestions}}} questions. Each question must have 4 possible answers, exactly one of which is correct. Return the quiz in JSON format.
+  prompt: `You are an expert teacher creating a quiz. Your task is to generate a quiz on the topic of {{{topic}}}. The quiz should be of {{{difficulty}}} difficulty and contain {{{numberOfQuestions}}} questions.
+
+Use your knowledge and reasoning to create relevant questions. Each question must have 4 possible answers, and exactly one of them must be correct. Ensure the options are plausible and the correct answer is accurate.
+
+Return the quiz in a valid JSON format.
 
 Here's an example of the output format:
-
 {
   "quiz": {
     "title": "Quiz Title",
@@ -52,11 +55,6 @@ Here's an example of the output format:
         "question": "Question 1",
         "options": ["Option A", "Option B", "Option C", "Option D"],
         "correctAnswer": "Option A"
-      },
-      {
-        "question": "Question 2",
-        "options": ["Option A", "Option B", "Option C", "Option D"],
-        "correctAnswer": "Option B"
       }
     ]
   }
@@ -64,7 +62,7 @@ Here's an example of the output format:
 
 Make sure that output can be parsed by Javascript's JSON.parse without error.
 
-Now, generate the quiz:
+Now, generate the quiz based on the provided topic:
 `,
 });
 
