@@ -1,0 +1,88 @@
+{
+    "entities": {
+        "User": {
+            "title": "User",
+            "description": "Represents a user of the application.",
+            "type": "object",
+            "properties": {
+                "id": { "type": "string", "description": "The user's unique ID." },
+                "name": { "type": "string", "description": "The user's display name." },
+                "email": { "type": "string", "format": "email", "description": "The user's email address." },
+                "photoURL": { "type": "string", "format": "uri", "description": "URL of the user's profile picture." },
+                "role": { "type": "string", "enum": ["teacher", "student"], "description": "The user's role." },
+                "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of user creation." }
+            },
+            "required": ["id", "name", "email", "role"]
+        },
+        "Quiz": {
+            "title": "Quiz",
+            "description": "A quiz created by a teacher.",
+            "type": "object",
+            "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "questions": { "type": "array", "items": { "$ref": "#/entities/Question" } },
+                "creatorId": { "type": "string" },
+                "createdAt": { "type": "string", "format": "date-time" },
+                "timePerQuestion": { "type": "number" }
+            },
+            "required": ["id", "title", "questions", "creatorId", "createdAt", "timePerQuestion"]
+        },
+        "Question": {
+            "title": "Question",
+            "description": "A single question within a quiz.",
+            "type": "object",
+            "properties": {
+                "id": { "type": "string" },
+                "question": { "type": "string" },
+                "options": { "type": "array", "items": { "type": "string" } },
+                "correctAnswer": { "type": "string" },
+                "points": { "type": "number" }
+            },
+            "required": ["id", "question", "options", "correctAnswer", "points"]
+        },
+        "Session": {
+            "title": "Session",
+            "description": "A live quiz session.",
+            "type": "object",
+            "properties": {
+                "id": { "type": "string" },
+                "pin": { "type": "string" },
+                "quizId": { "type": "string" },
+                "status": { "type": "string", "enum": ["waiting", "active", "finished"] },
+                "currentQuestion": { "type": "number" },
+                "participants": { "type": "array", "items": { "$ref": "#/entities/SessionParticipant" } },
+                "hostId": { "type": "string" }
+            },
+            "required": ["id", "pin", "quizId", "status", "hostId"]
+        },
+        "SessionParticipant": {
+            "title": "SessionParticipant",
+            "description": "A participant in a quiz session.",
+            "type": "object",
+            "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "photoURL": { "type": "string", "format": "uri" }
+            },
+            "required": ["id", "name"]
+        }
+    },
+    "auth": {
+        "providers": ["google.com"]
+    },
+    "firestore": {
+        "/users/{userId}": {
+            "schema": { "$ref": "#/entities/User" },
+            "description": "Stores user profile information."
+        },
+        "/quizzes/{quizId}": {
+            "schema": { "$ref": "#/entities/Quiz" },
+            "description": "Stores all quizzes created."
+        },
+        "/sessions/{sessionId}": {
+            "schema": { "$ref": "#/entities/Session" },
+            "description": "Stores live quiz session data."
+        }
+    }
+}

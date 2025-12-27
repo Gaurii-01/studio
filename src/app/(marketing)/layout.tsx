@@ -1,4 +1,4 @@
-import { AuthProvider } from '@/lib/auth';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export default function MarketingLayout({
   children,
@@ -6,8 +6,8 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AuthProvider>
-        <div className="min-h-screen flex flex-col">{children}</div>
-    </AuthProvider>
+    <FirebaseClientProvider>
+      <div className="min-h-screen flex flex-col">{children}</div>
+    </FirebaseClientProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { Header } from '@/components/header';
-import { AuthProvider } from '@/lib/auth';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export default function AppLayout({
   children,
@@ -7,13 +7,13 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AuthProvider>
+    <FirebaseClientProvider>
       <div className="min-h-screen flex flex-col bg-background">
         <Header />
         <main className="flex-1 container mx-auto px-4 py-8">
           {children}
         </main>
       </div>
-    </AuthProvider>
+    </FirebaseClientProvider>
   );
 }

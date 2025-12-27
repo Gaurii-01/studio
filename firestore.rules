@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Rules for user profiles
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Rules for quizzes
+    match /quizzes/{quizId} {
+      // Teachers can create quizzes
+      allow create: if isSignedIn() && request.auth.token.role == 'teacher' && request.resource.data.creatorId == request.auth.uid;
+      // Only the creator can read, update, or delete their own quiz
+      allow read, update, delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+      // Students can read quizzes (to play them)
+      allow read: if isSignedIn() && request.auth.token.role == 'student';
+    }
+
+    // Rules for sessions
+    match /sessions/{sessionId} {
+        // Teachers can create sessions
+        allow create: if isSignedIn() && request.auth.token.role == 'teacher';
+        // Any signed-in user can read a session to participate
+        allow read: if isSignedIn();
+        // Only the host can update or delete a session
+        allow update, delete: if isSignedIn() && resource.data.hostId == request.auth.uid;
+    }
+  }
+}

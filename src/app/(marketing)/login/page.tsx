@@ -31,13 +31,6 @@ export default function LoginPage() {
                By continuing, you agree to our Terms of Service.
             </p>
             <div className="text-center mt-4">
-                 <p className="text-sm text-muted-foreground">This is a mock login for demonstration.</p>
-                 <div className="flex gap-2 justify-center mt-2">
-                    <Button variant="link" size="sm" onClick={() => login('teacher')}>Login as Teacher</Button>
-                    <Button variant="link" size="sm" onClick={() => login('student')}>Login as Student</Button>
-                 </div>
-            </div>
-            <div className="text-center mt-4">
                 <Button variant="link" asChild>
                     <Link href="/">Back to Home</Link>
                 </Button>

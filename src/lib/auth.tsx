@@ -2,10 +2,18 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from '@/lib/types';
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut,
+  User as FirebaseUser
+} from 'firebase/auth';
+import { useFirebase } from '@/firebase';
 
 // This is a mock authentication context. In a real application,
 // this would be replaced with Firebase Authentication.
-
 const mockUsers: { [key: string]: User } = {
   teacher: { 
     id: '1', 
@@ -37,58 +45,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const { auth } = useFirebase();
 
   useEffect(() => {
-    // Simulate checking for a logged-in user
-    const storedUser = sessionStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
-  
-  const login = (role: 'teacher' | 'student') => {
-    const userToLogin = { ...mockUsers[role] }; // In a real app, this would come from Firebase Auth
-    if (!userToLogin.role) {
-      sessionStorage.setItem('pendingUser', JSON.stringify(userToLogin));
-      router.push('/role-select');
-    } else {
-      setUser(userToLogin);
-      sessionStorage.setItem('user', JSON.stringify(userToLogin));
-      if (userToLogin.role === 'teacher') {
-        router.push('/teacher/dashboard');
+    if (!auth) {
+      setLoading(false);
+      return;
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        // For now, we'll keep the simple mock user structure.
+        // In a real app, you'd fetch user role from Firestore here.
+        const mockRole = sessionStorage.getItem('mockRole') as 'teacher' | 'student' || 'student';
+        const appUser: User = {
+          id: firebaseUser.uid,
+          name: firebaseUser.displayName || 'Anonymous',
+          email: firebaseUser.email || 'no-email@example.com',
+          photoURL: firebaseUser.photoURL || '🤔',
+          role: mockRole,
+        };
+        setUser(appUser);
+        sessionStorage.setItem('user', JSON.stringify(appUser));
       } else {
-        router.push('/join'); // Students are directed to join a quiz
+        setUser(null);
+        sessionStorage.removeItem('user');
       }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [auth]);
+
+  const login = async (role: 'teacher' | 'student') => {
+    if (!auth) return;
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      // Store the intended role to be picked up by onAuthStateChanged
+      sessionStorage.setItem('mockRole', role);
+      // The onAuthStateChanged listener will handle routing and user state updates.
+    } catch (error) {
+      console.error("Authentication failed:", error);
     }
   };
 
   const setUserRole = (role: 'teacher' | 'student') => {
     setUser(prevUser => {
-      if (!prevUser) { // handles case where user logs in for first time
-          const pendingUserStr = sessionStorage.getItem('pendingUser');
-          const pendingUser = pendingUserStr ? JSON.parse(pendingUserStr) : {
-            id: 'temp-id',
-            name: 'New User',
-            email: 'new@user.com',
-            photoURL: '🤔'
-          };
-          const newUser = { ...pendingUser, role };
-          sessionStorage.setItem('user', JSON.stringify(newUser));
-          sessionStorage.removeItem('pendingUser');
-          return newUser;
-      }
-      const updatedUser = { ...prevUser, role };
-      sessionStorage.setItem('user', JSON.stringify(updatedUser));
-      return updatedUser;
-    });
+        if (!prevUser) return null;
+        const updatedUser = { ...prevUser, role };
+        sessionStorage.setItem('user', JSON.stringify(updatedUser));
+        sessionStorage.setItem('mockRole', role); // also update our mock role storage
+        return updatedUser;
+      });
   }
 
-  const logout = () => {
-    setUser(null);
-    sessionStorage.removeItem('user');
-    sessionStorage.removeItem('pendingUser');
-    router.push('/');
+  const logout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      router.push('/');
+    } catch (error) {
+      console.error("Sign out failed:", error);
+    }
   };
 
   return (
