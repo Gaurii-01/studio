@@ -20,6 +20,14 @@ export default function UploadPdfPage() {
 
     const handleFileChange = (files: FileList | null) => {
         if (files && files[0]) {
+            if (files[0].type !== 'application/pdf') {
+                toast({
+                    variant: 'destructive',
+                    title: 'Invalid File Type',
+                    description: 'Please upload a valid PDF file.',
+                });
+                return;
+            }
             setFile(files[0]);
             setStatus('idle');
             setProgress(0);
@@ -53,11 +61,15 @@ export default function UploadPdfPage() {
             setProgress(100);
             setStatus('processing');
             const pdfDataUri = reader.result as string;
-            const pdfBase64 = pdfDataUri.split(',')[1];
 
 
             try {
-                const result = await importQuizFromPdf({ pdfBase64 });
+                const result = await importQuizFromPdf({ 
+                  pdfDataUri,
+                  // Using default values for now, can add UI controls for these later
+                  numQuestions: 10, 
+                  difficulty: 'medium'
+                });
                 
                 // Store in sessionStorage to pass to the edit page
                 sessionStorage.setItem('newQuiz', JSON.stringify(result.quiz));

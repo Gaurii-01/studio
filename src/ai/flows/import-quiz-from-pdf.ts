@@ -1,27 +1,19 @@
 'use server';
-
-/*
- * @fileOverview This file defines a Genkit flow to import a quiz from a PDF document using AI.
- * 
- * - importQuizFromPdf - A function that handles the PDF import and quiz generation process.
- * - ImportQuizFromPdfInput - The input type for the importQuizFromPdf function, including the PDF data URI.
- * - ImportQuizFromPdfOutput - The return type for the importQuizFromPdf function, which is a quiz object.
+/**
+ * @fileOverview An AI flow to generate a quiz directly from a PDF document using Gemini.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
 
-// Defined Input Schema with stricter validation for the Data URI prefix
 const ImportQuizFromPdfInputSchema = z.object({
   pdfDataUri: z
     .string()
     .describe(
-      "A PDF document as a data URI that must include a MIME type and use Base64 encoding."
-    )
-    // Adding validation to ensure the format is correct before sending to AI
-    .refine((val) => val.startsWith('data:application/pdf;base64,'), {
-      message: "Invalid Data URI format. Must start with 'data:application/pdf;base64,'",
-    }),
+      "A PDF document as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+  numQuestions: z.number().min(5).max(30).default(10).describe('Number of questions to generate'),
+  difficulty: z.enum(['easy', 'medium', 'hard']).default('medium').describe('Difficulty level'),
 });
 
 export type ImportQuizFromPdfInput = z.infer<typeof ImportQuizFromPdfInputSchema>;
@@ -32,8 +24,8 @@ const ImportQuizFromPdfOutputSchema = z.object({
     questions: z.array(
       z.object({
         question: z.string().describe('The text of the question.'),
-        options: z.array(z.string()).describe('The possible answers to the question. Must contain 4 options.'),
-        correctAnswer: z.string().describe('The correct answer to the question, which must be one of the provided options.'),
+        options: z.array(z.string()).describe('The possible answers to the question.'),
+        correctAnswer: z.string().describe('The correct answer to the question.'),
       })
     ).describe('The questions in the quiz.'),
   }).describe('The generated quiz.'),
@@ -41,67 +33,69 @@ const ImportQuizFromPdfOutputSchema = z.object({
 
 export type ImportQuizFromPdfOutput = z.infer<typeof ImportQuizFromPdfOutputSchema>;
 
-// WRAPPER FUNCTION
+
+/**
+ * Main export function
+ */
 export async function importQuizFromPdf(input: ImportQuizFromPdfInput): Promise<ImportQuizFromPdfOutput> {
   return importQuizFromPdfFlow(input);
 }
 
-// PROMPT DEFINITION
-// Changed from string template to function to handle 'media' object explicitly
-const quizPrompt = ai.definePrompt(
-  {
-    name: 'importQuizFromPdfPrompt',
-    input: { schema: ImportQuizFromPdfInputSchema },
-    output: { schema: ImportQuizFromPdfOutputSchema },
-    // Ensure your default model in genkit.ts is multimodal (e.g., gemini-1.5-flash)
-    // or specify it here: model: 'googleai/gemini-1.5-flash'
+/**
+ * Gemini-powered quiz generation prompt
+ */
+const quizGenerationPrompt = ai.definePrompt({
+  name: 'geminiPdfQuizGenerationPrompt',
+  input: {
+    schema: z.object({
+      pdfDataUri: z.string(),
+      numQuestions: z.number(),
+      difficulty: z.string(),
+    }),
   },
-  async (input) => {
-    return {
-      messages: [
-        {
-          role: 'system',
-          content: [
-            { text: `You are an expert educator specializing in creating quizzes from teaching materials. 
-            
-            Your task is to act as a Retrieval-Augmented Generation (RAG) system. 
-            1. Analyze the Document: Read the entire PDF document provided in the user message.
-            2. Generate a Quiz: Create a quiz object based ONLY on the document's content.
-            3. Title: The quiz title should be derived from the main topic.
-            4. Questions: Generate at least 5 relevant questions.
-            5. Options: Each question must have exactly four plausible options.
-            6. Correct Answer: Must be one of the four options and directly verifiable from the text.` 
-            }
-          ]
-        },
-        {
-          role: 'user',
-          content: [
-            // Explicitly passing the media object is more stable than Handlebars {{media}}
-            { media: { url: input.pdfDataUri } }, 
-            { text: "Generate the quiz JSON based on this document." }
-          ]
-        }
-      ]
-    };
-  }
-);
+  output: {schema: ImportQuizFromPdfOutputSchema},
+  prompt: `You are an expert educator creating a quiz based on the provided PDF document.
 
-// FLOW DEFINITION
-export const importQuizFromPdfFlow = ai.defineFlow(
+Document:
+{{media url=pdfDataUri}}
+
+*Instructions:*
+1. Read the document and generate EXACTLY {{numQuestions}} questions based ONLY on the content provided.
+2. The difficulty level should be {{difficulty}}.
+3. Each question must be a multiple-choice question with exactly 4 plausible options.
+4. The correct answer MUST be verifiable from the provided document content.
+5. The quiz title should reflect the main topic of the document.
+
+*Important:* Only use information from the provided document. Do not add any external knowledge.
+
+Return a valid JSON object matching the required schema. Ensure the JSON is well-formed and can be parsed directly.`,
+});
+
+/**
+ * Main flow for PDF quiz import using Gemini
+ */
+const importQuizFromPdfFlow = ai.defineFlow(
   {
     name: 'importQuizFromPdfFlow',
     inputSchema: ImportQuizFromPdfInputSchema,
     outputSchema: ImportQuizFromPdfOutputSchema,
   },
   async (input) => {
-    // Calling the prompt function defined above
-    const { output } = await quizPrompt(input);
-    
-    if (!output) {
-      throw new Error("Failed to generate quiz content.");
+    try {
+      console.log(`Step 1: Generating quiz from PDF with Gemini for ${input.numQuestions} questions at ${input.difficulty} difficulty...`);
+      
+      const {output} = await quizGenerationPrompt(input);
+      
+      if (!output || !output.quiz || !output.quiz.questions || output.quiz.questions.length === 0) {
+        throw new Error('Failed to generate quiz questions from the PDF.');
+      }
+      
+      console.log(`Successfully generated ${output.quiz.questions.length} questions.`);
+      return output;
+    } catch (error) {
+      console.error('Error in importQuizFromPdfFlow:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`Quiz generation failed: ${errorMessage}`);
     }
-
-    return output;
   }
 );
