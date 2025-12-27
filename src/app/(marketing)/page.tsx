@@ -7,18 +7,6 @@ export default function LandingPage() {
     <div className="flex flex-col min-h-screen bg-background w-full">
       <header className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Logo />
-        <nav className="flex items-center gap-4">
-           <Button asChild variant="ghost" className="text-foreground/80 hover:text-foreground">
-            <Link href="/login">
-              Teacher Login
-            </Link>
-          </Button>
-          <Button asChild className="bg-brand-secondary hover:bg-brand-secondary/90 text-secondary-foreground rounded-full px-6 shadow-lg transition-transform hover:scale-105">
-            <Link href="/join">
-              Join as Student
-            </Link>
-          </Button>
-        </nav>
       </header>
 
       <main className="flex-1 flex items-center justify-center">
