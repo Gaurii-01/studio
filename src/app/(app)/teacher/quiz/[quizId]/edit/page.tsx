@@ -2,6 +2,7 @@
 'use client'
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,10 +25,11 @@ const mockQuizData = {
 };
 
 
-export default function EditQuizPage({ params }: { params: { quizId: string } }) {
+export default function EditQuizPage() {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
   const [loading, setLoading] = useState(true);
-  const { quizId } = params;
+  const params = useParams();
+  const quizId = params?.quizId as string;
   
   useEffect(() => {
     setLoading(true);
