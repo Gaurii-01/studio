@@ -29,6 +29,8 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
   // In a real app, you'd fetch the quiz data using params.quizId
   
   useEffect(() => {
+    // This component can be rendered on the server, but sessionStorage is only available on the client.
+    // We need to wait for the component to mount on the client before accessing sessionStorage.
     const newQuizData = sessionStorage.getItem('newQuiz');
     if (newQuizData) {
         try {
@@ -49,7 +51,7 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
         setQuiz(mockQuizData);
     }
     setLoading(false);
-  }, []);
+  }, [params.quizId]);
 
   if (loading) {
     return (
