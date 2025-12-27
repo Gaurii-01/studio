@@ -10,7 +10,7 @@ import {
   User as FirebaseUser
 } from 'firebase/auth';
 import { useAuth as useFirebaseAuth, useFirestore } from '@/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -45,8 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           router.push('/join');
         }
       } else {
-        // This case would be for a user record that was deleted from Firestore but the user is still logged in to Firebase.
-        // We'll treat them as logged out.
+         // This can happen if the user record isn't created yet or was deleted.
+         // We will handle new user creation in the login function.
+         // If a user is logged in via Firebase but has no record, we can treat them as logged out for app purposes.
          setUser(null);
       }
     } else {
@@ -66,7 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth, firestore, router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth, firestore]);
 
 
   const login = async (role: 'teacher' | 'student') => {
@@ -85,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userSnap = await getDoc(userRef);
 
       if (userSnap.exists()) {
-         // User exists, handle them
-         await handleUser(firebaseUser);
+         // User exists, handle them. The onAuthStateChanged listener will do this.
+         console.log("Existing user signed in.");
       } else {
         // This is a new user, create their record
         const newUser: User = {
@@ -95,10 +97,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: firebaseUser.email || 'no-email@example.com',
           photoURL: firebaseUser.photoURL || '🤔',
           role: role,
+          createdAt: new Date(),
         };
         await setDoc(userRef, newUser);
         setUser(newUser);
-        router.push('/role-select');
+        
+        // After creating the user, redirect them.
+        if (newUser.role === 'teacher') {
+          router.push('/teacher/dashboard');
+        } else {
+          router.push('/join');
+        }
       }
 
     } catch (error) {
