@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI flow to generate a quiz from extracted PDF text using Gemini.
@@ -8,7 +9,7 @@ import {z} from 'genkit';
 
 const ImportQuizFromPdfInputSchema = z.object({
   documentText: z.string().describe('The full text content extracted from a PDF document.'),
-  numQuestions: z.number().min(5).max(30).default(10).describe('Number of questions to generate'),
+  numQuestions: z.number().min(5).max(50).default(10).describe('Number of questions to generate'),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium').describe('Difficulty level'),
   timePerQuestion: z.number().int().positive().describe('Time limit per question in seconds'),
   pointsPerQuestion: z.number().int().positive().describe('Points per correct answer'),

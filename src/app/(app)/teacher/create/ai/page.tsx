@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export default function GenerateWithAiPage() {
                                 <Slider
                                     id="num-questions"
                                     min={3}
-                                    max={20}
+                                    max={50}
                                     step={1}
                                     value={[numQuestions]}
                                     onValueChange={(value) => setNumQuestions(value[0])}

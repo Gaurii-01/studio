@@ -139,7 +139,7 @@ export default function UploadPdfPage() {
                             <Slider
                                 id="num-questions"
                                 min={5}
-                                max={20}
+                                max={50}
                                 step={1}
                                 value={[numQuestions]}
                                 onValueChange={(value) => setNumQuestions(value[0])}
