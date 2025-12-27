@@ -14,6 +14,7 @@ export async function setUserRoleAction(role: 'teacher' | 'student') {
 
   console.log(`User role set to: ${role}`);
 
+  // After the role is set, we redirect based on that role.
   if (role === 'teacher') {
     redirect('/teacher/dashboard');
   } else {

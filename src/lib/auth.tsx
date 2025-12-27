@@ -47,26 +47,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (userDoc.exists()) {
           const userData = userDoc.data() as User;
           setUser(userData);
-          if (pathname === '/login') {
-            router.push(
-              userData.role === 'teacher' ? '/teacher/dashboard' : '/join'
-            );
+          // Redirect if they are on a page they shouldn't be on after login
+          if (pathname === '/login' || pathname === '/role-select') {
+             router.push(userData.role === 'teacher' ? '/teacher/dashboard' : '/join');
           }
         } else {
-          // This user signed up but hasn't selected a role yet.
-          // The `login` function will handle the initial doc creation.
-          // Or the role-select page will.
-           const newUser: User = {
+          // This case handles a new user who has signed in but doesn't have a record.
+          // We don't know their role yet, so we'll set a temporary user object
+          // and send them to the role selection page.
+          const newUser: User = {
             id: firebaseUser.uid,
-            name: firebaseUser.displayName || 'Anonymous',
+            name: firebaseUser.displayName || 'New User',
             email: firebaseUser.email || '',
-            photoURL: firebaseUser.photoURL || '🤔',
-            role: 'student', // default role
+            photoURL: firebaseUser.photoURL || '',
+            role: 'student', // temporary default
           };
           setUser(newUser);
-           if (pathname !== '/role-select') {
+          if (pathname !== '/role-select') {
              router.push('/role-select');
-           }
+          }
         }
       } else {
         setUser(null);
@@ -75,7 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth, firestore, router, pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth, firestore]);
 
   const login = async (role: 'teacher' | 'student') => {
     setLoading(true);
@@ -92,13 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           id: firebaseUser.uid,
           name: firebaseUser.displayName || 'New User',
           email: firebaseUser.email || '',
-          photoURL: firebaseUser.photoURL || '🤔',
+          photoURL: firebaseUser.photoURL || '',
           role: role,
           createdAt: new Date(),
         };
         // Use non-blocking write
         setDocumentNonBlocking(userDocRef, newUser, { merge: true });
-        setUser(newUser);
+        setUser(newUser); // Set user in state immediately
         router.push(role === 'teacher' ? '/teacher/dashboard' : '/join');
       } else {
          const existingUser = userDoc.data() as User;
@@ -114,13 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description:
           error.code === 'auth/popup-closed-by-user'
             ? 'Sign-in was cancelled.'
-            : error.message,
+            : 'There was an issue signing you in.',
       });
       setUser(null);
     } finally {
-      // In many cases, the onAuthStateChanged listener handles loading state,
-      // but we set it here to false to ensure UI is responsive after an error.
-       setTimeout(() => setLoading(false), 1000);
+       setLoading(false);
     }
   };
 
@@ -132,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userDocRef = doc(firestore, 'users', user.id);
     
     try {
-        await setDoc(userDocRef, { role: role }, { merge: true });
+        await setDoc(userDocRef, { role: role, id: user.id, name: user.name, email: user.email, photoURL: user.photoURL, createdAt: user.createdAt || serverTimestamp() }, { merge: true });
         setUser(updatedUser);
         // The action will handle the redirect
     } catch(error: any) {
