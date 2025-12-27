@@ -1,70 +1,97 @@
 'use server';
 
 /**
- * @fileOverview AI-powered quiz generator flow.
- *
- * - generateQuizWithAI - A function that generates a quiz based on the provided topic, difficulty, and number of questions.
- * - GenerateQuizWithAIInput - The input type for the generateQuizWithAI function.
- * - GenerateQuizWithAIOutput - The return type for the generateQuizWithAI function.
+ * @fileOverview AI-powered quiz generator flow for PeerQuiz AI
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+/* ---------------- INPUT SCHEMA ---------------- */
 
 const GenerateQuizWithAIInputSchema = z.object({
-  topic: z.string().describe('The topic of the quiz.'),
-  difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level of the quiz.'),
-  numberOfQuestions: z.number().int().positive().describe('The number of questions to generate.'),
+  topic: z.string().min(2).describe('The topic of the quiz'),
+  difficulty: z.enum(['easy', 'medium', 'hard']),
+  numberOfQuestions: z.number().int().min(1).max(20),
 });
-export type GenerateQuizWithAIInput = z.infer<typeof GenerateQuizWithAIInputSchema>;
+
+export type GenerateQuizWithAIInput = z.infer<
+  typeof GenerateQuizWithAIInputSchema
+>;
+
+/* ---------------- OUTPUT SCHEMA ---------------- */
 
 const GenerateQuizWithAIOutputSchema = z.object({
   quiz: z.object({
-    title: z.string().describe('The title of the quiz.'),
+    title: z.string(),
     questions: z.array(
       z.object({
-        question: z.string().describe('The text of the question.'),
-        options: z.array(z.string()).describe('The possible answers to the question.'),
-        correctAnswer: z.string().describe('The correct answer to the question.'),
+        question: z.string(),
+        options: z.array(z.string()).length(4),
+        correctAnswer: z.string(),
       })
-    ).describe('The questions in the quiz.'),
-  }).describe('The generated quiz.'),
+    ),
+  }),
 });
-export type GenerateQuizWithAIOutput = z.infer<typeof GenerateQuizWithAIOutputSchema>;
 
-export async function generateQuizWithAI(input: GenerateQuizWithAIInput): Promise<GenerateQuizWithAIOutput> {
-  return generateQuizWithAIFlow(input);
-}
+export type GenerateQuizWithAIOutput = z.infer<
+  typeof GenerateQuizWithAIOutputSchema
+>;
+
+/* ---------------- PROMPT ---------------- */
 
 const generateQuizPrompt = ai.definePrompt({
   name: 'generateQuizPrompt',
-  input: {schema: GenerateQuizWithAIInputSchema},
-  output: {schema: GenerateQuizWithAIOutputSchema},
-  prompt: `You are an expert teacher creating a quiz. Your task is to generate a quiz on the topic of {{{topic}}}. The quiz should be of {{{difficulty}}} difficulty and contain {{{numberOfQuestions}}} questions.
 
-Use your knowledge and reasoning to create relevant questions. Each question must have 4 possible answers, and exactly one of them must be correct. Ensure the options are plausible and the correct answer is accurate.
+  // ✅ IMPORTANT: Explicit Gemini model
+  model: 'googleai/gemini-1.5-flash',
 
-Return the quiz in a valid JSON format.
+  input: { schema: GenerateQuizWithAIInputSchema },
+  output: { schema: GenerateQuizWithAIOutputSchema },
 
-Here's an example of the output format:
+  // ✅ Add randomness
+  config: {
+    temperature: 0.9,
+  },
+
+  prompt: `
+You are an expert teacher creating UNIQUE quizzes.
+
+STRICT RULES:
+- Generate a NEW quiz every time
+- DO NOT reuse examples
+- Use the topic provided by the user ONLY
+- Questions must strictly match the topic
+
+QUIZ DETAILS:
+- Topic: "{{topic}}"
+- Difficulty: "{{difficulty}}"
+- Number of Questions: {{numberOfQuestions}}
+- Each question must have EXACTLY 4 options
+- ONLY ONE correct answer per question
+
+Return ONLY valid JSON matching this structure:
+
 {
   "quiz": {
-    "title": "Quiz Title",
+    "title": "Quiz Title related to the topic",
     "questions": [
       {
-        "question": "Question 1",
+        "question": "Question text",
         "options": ["Option A", "Option B", "Option C", "Option D"],
-        "correctAnswer": "Option A"
+        "correctAnswer": "One of the above options exactly"
       }
     ]
   }
 }
 
-Make sure that output can be parsed by Javascript's JSON.parse without error.
-
-Now, generate the quiz based on the provided topic:
+DO NOT add explanations.
+DO NOT add markdown.
+DO NOT add extra text.
 `,
 });
+
+/* ---------------- FLOW ---------------- */
 
 const generateQuizWithAIFlow = ai.defineFlow(
   {
@@ -72,8 +99,21 @@ const generateQuizWithAIFlow = ai.defineFlow(
     inputSchema: GenerateQuizWithAIInputSchema,
     outputSchema: GenerateQuizWithAIOutputSchema,
   },
-  async input => {
-    const {output} = await generateQuizPrompt(input);
-    return output!;
+  async (input) => {
+    const response = await generateQuizPrompt(input);
+
+    if (!response.output) {
+      throw new Error('Quiz generation failed');
+    }
+
+    return response.output;
   }
 );
+
+/* ---------------- EXPORT FUNCTION ---------------- */
+
+export async function generateQuizWithAI(
+  input: GenerateQuizWithAIInput
+): Promise<GenerateQuizWithAIOutput> {
+  return generateQuizWithAIFlow(input);
+}
