@@ -31,12 +31,14 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
   useEffect(() => {
     // This component can be rendered on the server, but sessionStorage is only available on the client.
     // We need to wait for the component to mount on the client before accessing sessionStorage.
+    setLoading(true);
     const newQuizData = sessionStorage.getItem('newQuiz');
     if (newQuizData) {
         try {
             const parsedQuiz = JSON.parse(newQuizData);
             // Add temporary IDs to questions if they don't have them
             const quizWithIds = {
+                id: params.quizId || 'ai-generated-quiz',
                 ...parsedQuiz,
                 questions: parsedQuiz.questions.map((q: Question, i: number) => ({...q, id: q.id || `temp-${i}`}))
             };
@@ -51,7 +53,7 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
         setQuiz(mockQuizData);
     }
     setLoading(false);
-  }, []);
+  }, [params.quizId]);
 
   if (loading) {
     return (
