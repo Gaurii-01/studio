@@ -26,6 +26,7 @@ const mockQuizData = {
 export default function EditQuizPage({ params }: { params: { quizId: string } }) {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
   const [loading, setLoading] = useState(true);
+  const { quizId } = params;
   
   useEffect(() => {
     setLoading(true);
@@ -34,7 +35,7 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
         try {
             const parsedQuiz = JSON.parse(newQuizData);
             const quizWithIds = {
-                id: params.quizId || 'ai-generated-quiz',
+                id: quizId || 'ai-generated-quiz',
                 ...parsedQuiz,
                 questions: parsedQuiz.questions.map((q: Question, i: number) => ({...q, id: q.id || `temp-${i}`}))
             };
@@ -48,7 +49,7 @@ export default function EditQuizPage({ params }: { params: { quizId: string } })
         setQuiz(mockQuizData);
     }
     setLoading(false);
-  }, []);
+  }, [quizId]);
 
   if (loading) {
     return (
