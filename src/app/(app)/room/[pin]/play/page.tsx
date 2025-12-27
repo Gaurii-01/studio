@@ -25,6 +25,8 @@ export default function PlayQuizPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // In a real app, this data would come from Firestore or a server fetch
+    // based on the room PIN. For now, we load it from session storage.
     const storedQuizData = sessionStorage.getItem('newQuiz');
     if (storedQuizData) {
       try {
@@ -38,8 +40,10 @@ export default function PlayQuizPage() {
 
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
+  // Timer logic
   useEffect(() => {
     if (!currentQuestion || isAnswered) return;
+
     const timer = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
@@ -50,20 +54,22 @@ export default function PlayQuizPage() {
         return prev - 1;
       });
     }, 1000);
+
     return () => clearInterval(timer);
   }, [currentQuestion, isAnswered]);
 
   const handleAnswer = (answer: string | null) => {
     if (isAnswered || !currentQuestion) return;
+
     setIsAnswered(true);
     setSelectedAnswer(answer);
     
-    // Simulate score update
+    // Simulate score update based on correctness
     if (answer === currentQuestion.correctAnswer) {
         setLeaderboard(prev => prev.map(p => p.name === 'You' ? {...p, score: p.score + 100} : p));
     }
 
-    // Go to next question after a delay
+    // Go to next question or results page after a delay
     setTimeout(() => {
       if (quiz && currentQuestionIndex < quiz.questions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
@@ -71,16 +77,21 @@ export default function PlayQuizPage() {
         setSelectedAnswer(null);
         setTimeLeft(TIME_PER_QUESTION);
       } else {
-        // End of quiz, redirect to results
+        // End of quiz, redirect to results.
+        // In a real app, you'd pass session results data.
         window.location.href = `/room/123456/results`;
       }
-    }, 3000); // 3-second feedback delay
+    }, 3000); // 3-second delay to show feedback
   };
 
   const getButtonClass = (option: string) => {
     if (!isAnswered || !currentQuestion) return "bg-secondary hover:bg-accent text-secondary-foreground";
+
+    // If this option is the correct answer, it's always green
     if (option === currentQuestion.correctAnswer) return "bg-green-500 hover:bg-green-500 text-white animate-in zoom-in-105";
+    // If this option was selected and it's wrong, it's red
     if (option === selectedAnswer) return "bg-destructive hover:bg-destructive text-white";
+    // Otherwise, it's a non-selected, incorrect option
     return "bg-muted hover:bg-muted text-muted-foreground opacity-70";
   };
   
@@ -130,6 +141,7 @@ export default function PlayQuizPage() {
                 <div className="flex items-center w-full">
                     <span className="font-bold mr-4">{String.fromCharCode(65 + index)}</span>
                     <span className="flex-1 text-left">{option}</span>
+                    {/* Show icon based on correctness after answering */}
                     {isAnswered && option === selectedAnswer && option !== currentQuestion.correctAnswer && <XCircle className="h-6 w-6 ml-auto" />}
                     {isAnswered && option === currentQuestion.correctAnswer && <CheckCircle className="h-6 w-6 ml-auto" />}
                 </div>
