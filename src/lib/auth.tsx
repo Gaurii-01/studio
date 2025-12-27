@@ -15,7 +15,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (role: 'teacher' | 'student') => void;
+  login: (role: 'teacher' | 'student') => Promise<void>;
   logout: () => void;
   setUserRole: (role: 'teacher' | 'student') => void;
 }
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useFirebaseAuth();
   const firestore = useFirestore();
 
-  const handleUser = async (firebaseUser: FirebaseUser | null, role?: 'teacher' | 'student') => {
+  const handleUser = async (firebaseUser: FirebaseUser | null) => {
     if (firebaseUser && firestore) {
       const userRef = doc(firestore, 'users', firebaseUser.uid);
       const userSnap = await getDoc(userRef);
@@ -37,39 +37,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userSnap.exists()) {
         const appUser = userSnap.data() as User;
         setUser(appUser);
-        // Redirect only if not on a waiting/play page
-        if (!window.location.pathname.includes('/room/')) {
-          if (appUser.role === 'teacher') {
-            router.push('/teacher/dashboard');
-          } else {
-            router.push('/join');
-          }
+        // Redirect based on role, but avoid redirect loops
+        const currentPath = window.location.pathname;
+        if (appUser.role === 'teacher' && !currentPath.startsWith('/teacher')) {
+          router.push('/teacher/dashboard');
+        } else if (appUser.role === 'student' && !currentPath.startsWith('/join') && !currentPath.startsWith('/room')) {
+          router.push('/join');
         }
-      } else if (role) {
-        // This is a new user whose role was selected at login
-        const newUser: User = {
-          id: firebaseUser.uid,
-          name: firebaseUser.displayName || 'Anonymous',
-          email: firebaseUser.email || 'no-email@example.com',
-          photoURL: firebaseUser.photoURL || '🤔',
-          role: role,
-        };
-        await setDoc(userRef, newUser);
-        setUser(newUser);
-        router.push('/role-select');
       } else {
-          // This is a new user who signed in without a role pre-selected (e.g. from a different flow)
-          // Default to student and send to role selection
-        const newUser: User = {
-            id: firebaseUser.uid,
-            name: firebaseUser.displayName || 'Anonymous',
-            email: firebaseUser.email || 'no-email@example.com',
-            photoURL: firebaseUser.photoURL || '🤔',
-            role: 'student', 
-          };
-          await setDoc(userRef, newUser, {merge: true});
-          setUser(newUser);
-          router.push('/role-select');
+        // This case would be for a user record that was deleted from Firestore but the user is still logged in to Firebase.
+        // We'll treat them as logged out.
+         setUser(null);
       }
     } else {
       setUser(null);
@@ -79,8 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     if (!auth) {
-      // Firebase might not be initialized yet, AuthProvider is waiting
-      // for FirebaseClientProvider to do its thing.
       setLoading(true);
       return;
     };
@@ -94,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const login = async (role: 'teacher' | 'student') => {
-    if (!auth) {
+    if (!auth || !firestore) {
         console.error("Authentication not initialized.");
         setLoading(false);
         return;
@@ -103,7 +79,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
-      await handleUser(result.user, role);
+      const firebaseUser = result.user;
+
+      const userRef = doc(firestore, 'users', firebaseUser.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (userSnap.exists()) {
+         // User exists, handle them
+         await handleUser(firebaseUser);
+      } else {
+        // This is a new user, create their record
+        const newUser: User = {
+          id: firebaseUser.uid,
+          name: firebaseUser.displayName || 'Anonymous',
+          email: firebaseUser.email || 'no-email@example.com',
+          photoURL: firebaseUser.photoURL || '🤔',
+          role: role,
+        };
+        await setDoc(userRef, newUser);
+        setUser(newUser);
+        router.push('/role-select');
+      }
+
     } catch (error) {
       console.error("Authentication failed:", error);
       setLoading(false);
