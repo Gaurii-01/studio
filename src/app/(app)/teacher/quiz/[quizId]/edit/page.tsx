@@ -26,34 +26,29 @@ const mockQuizData = {
 export default function EditQuizPage({ params }: { params: { quizId: string } }) {
   const [quiz, setQuiz] = useState<Omit<Quiz, 'creatorId' | 'createdAt'> | null>(null);
   const [loading, setLoading] = useState(true);
-  // In a real app, you'd fetch the quiz data using params.quizId
   
   useEffect(() => {
-    // This component can be rendered on the server, but sessionStorage is only available on the client.
-    // We need to wait for the component to mount on the client before accessing sessionStorage.
     setLoading(true);
     const newQuizData = sessionStorage.getItem('newQuiz');
     if (newQuizData) {
         try {
             const parsedQuiz = JSON.parse(newQuizData);
-            // Add temporary IDs to questions if they don't have them
             const quizWithIds = {
                 id: params.quizId || 'ai-generated-quiz',
                 ...parsedQuiz,
                 questions: parsedQuiz.questions.map((q: Question, i: number) => ({...q, id: q.id || `temp-${i}`}))
             };
             setQuiz(quizWithIds);
-            sessionStorage.removeItem('newQuiz'); // Clean up
+            sessionStorage.removeItem('newQuiz');
         } catch(e) {
             console.error("Failed to parse quiz data from session storage", e);
-            setQuiz(mockQuizData); // fallback to mock
+            setQuiz(mockQuizData); 
         }
     } else {
-        // Fallback to mock data if nothing is in session storage
         setQuiz(mockQuizData);
     }
     setLoading(false);
-  }, [params.quizId]);
+  }, []);
 
   if (loading) {
     return (
